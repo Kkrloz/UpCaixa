@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UpCaixa - Cardápio</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">UpCaixa</a>
+    <div class="nav-links">
+      <a href="/">Caixa</a>
+      <a href="/cardapio">Cardápio</a>
+      <a href="/relatorios">Relatórios</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>Gerenciar Cardápio</h1>
+
+    <section class="cardapio-section">
+      <h2>Categorias</h2>
+      <div id="categoriasList">
+        <% categorias.forEach(cat => { %>
+          <div class="cardapio-item" data-id="<%= cat.id %>">
+            <span><%= cat.nome %></span>
+            <div class="cardapio-actions">
+              <button onclick="editarCategoria(<%= cat.id %>, '<%= cat.nome %>')">Editar</button>
+              <button class="btn-danger" onclick="excluirCategoria(<%= cat.id %>)">Excluir</button>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+      <form id="formCategoria" class="form-inline">
+        <input type="text" id="inputCategoria" placeholder="Nova categoria" required>
+        <button type="submit">Adicionar</button>
+      </form>
+    </section>
+
+    <section class="cardapio-section">
+      <h2>Itens</h2>
+      <div id="itensList">
+        <% categorias.forEach(cat => { %>
+          <% cat.itens.forEach(item => { %>
+            <div class="cardapio-item" data-id="<%= item.id %>">
+              <span><%= item.nome %> <small>R$ <%= Number(item.preco).toFixed(2) %></small> <em><%= cat.nome %></em></span>
+              <div class="cardapio-actions">
+                <button onclick="editarItem(<%= item.id %>, '<%= item.nome %>', <%= item.preco %>, <%= item.categoriaId %>)">Editar</button>
+                <button class="btn-danger" onclick="excluirItem(<%= item.id %>)">Excluir</button>
+              </div>
+            </div>
+          <% }) %>
+        <% }) %>
+      </div>
+      <form id="formItem" class="form-inline">
+        <input type="text" id="inputItemNome" placeholder="Nome do item" required>
+        <input type="number" id="inputItemPreco" placeholder="Preço" step="0.01" min="0" required>
+        <select id="inputItemCategoria" required>
+          <option value="">Categoria</option>
+          <% categorias.forEach(cat => { %>
+            <option value="<%= cat.id %>"><%= cat.nome %></option>
+          <% }) %>
+        </select>
+        <button type="submit">Adicionar</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="modalTitle"></h3>
+      <form id="modalForm">
+        <input type="hidden" id="modalId">
+        <div id="modalFields"></div>
+        <div class="modal-actions">
+          <button type="button" onclick="fecharModal()">Cancelar</button>
+          <button type="submit">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Categorias
+    document.getElementById('formCategoria').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('inputCategoria');
+      const nome = input.value.trim();
+      if (!nome) return;
+
+      const res = await fetch('/api/categorias', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome })
+      });
+      if (res.ok) location.reload();
+      else { const err = await res.json(); alert(err.erro); }
+    });
+
+    function editarCategoria(id, nome) {
+      document.getElementById('modalTitle').textContent = 'Editar Categoria';
+      document.getElementById('modalFields').innerHTML = `
+        <label>Nome: <input type="text" id="editNome" value="${nome}" required></label>
+      `;
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const novoNome = document.getElementById('editNome').value.trim();
+        if (!novoNome) return;
+        const res = await fetch(`/api/categorias/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome: novoNome })
+        });
+        if (res.ok) location.reload();
+        else { const err = await res.json(); alert(err.erro); }
+      };
+    }
+
+    async function excluirCategoria(id) {
+      if (!confirm('Excluir esta categoria e todos os itens dela?')) return;
+      const res = await fetch(`/api/categorias/${id}`, { method: 'DELETE' });
+      if (res.ok) location.reload();
+      else { const err = await res.json(); alert(err.erro); }
+    }
+
+    // Itens
+    document.getElementById('formItem').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nome = document.getElementById('inputItemNome').value.trim();
+      const preco = document.getElementById('inputItemPreco').value;
+      const categoriaId = document.getElementById('inputItemCategoria').value;
+      if (!nome || !preco || !categoriaId) return;
+
+      const res = await fetch('/api/itens', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome, preco, categoriaId })
+      });
+      if (res.ok) location.reload();
+      else { const err = await res.json(); alert(err.erro); }
+    });
+
+    function editarItem(id, nome, preco, categoriaId) {
+      document.getElementById('modalTitle').textContent = 'Editar Item';
+      document.getElementById('modalFields').innerHTML = `
+        <label>Nome: <input type="text" id="editNome" value="${nome}" required></label>
+        <label>Preço: <input type="number" id="editPreco" value="${preco}" step="0.01" min="0" required></label>
+        <label>Categoria:
+          <select id="editCategoria">
+            <% categorias.forEach(cat => { %>
+              <option value="<%= cat.id %>" ${cat.id === categoriaId ? 'selected' : ''}><%= cat.nome %></option>
+            <% }) %>
+          </select>
+        </label>
+      `;
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modalForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const novoNome = document.getElementById('editNome').value.trim();
+        const novoPreco = document.getElementById('editPreco').value;
+        const novaCategoria = document.getElementById('editCategoria').value;
+        if (!novoNome || !novoPreco || !novaCategoria) return;
+        const res = await fetch(`/api/itens/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome: novoNome, preco: novoPreco, categoriaId: novaCategoria })
+        });
+        if (res.ok) location.reload();
+        else { const err = await res.json(); alert(err.erro); }
+      };
+      document.getElementById('editCategoria').value = categoriaId;
+    }
+
+    async function excluirItem(id) {
+      if (!confirm('Excluir este item?')) return;
+      const res = await fetch(`/api/itens/${id}`, { method: 'DELETE' });
+      if (res.ok) location.reload();
+      else { const err = await res.json(); alert(err.erro); }
+    }
+
+    function fecharModal() {
+      document.getElementById('modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

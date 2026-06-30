@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Categoria {
+  id    Int    @id @default(autoincrement())
+  nome  String @unique
+  itens Item[]
+}
+
+model Item {
+  id          Int       @id @default(autoincrement())
+  nome        String
+  preco       Decimal   @db.Decimal(10, 2)
+  categoriaId Int
+  categoria   Categoria @relation(fields: [categoriaId], references: [id])
+}
+
+model Venda {
+  id             Int         @id @default(autoincrement())
+  total          Decimal     @db.Decimal(10, 2)
+  formaPagamento String
+  criadoEm       DateTime    @default(now())
+  itens          VendaItem[]
+}
+
+model VendaItem {
+  id        Int    @id @default(autoincrement())
+  vendaId   Int
+  itemId    Int
+  itemNome  String
+  itemPreco Decimal   @db.Decimal(10, 2)
+  qtd       Int       @default(1)
+  venda     Venda     @relation(fields: [vendaId], references: [id])
+}

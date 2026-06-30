@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UpCaixa - Relatórios</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">UpCaixa</a>
+    <div class="nav-links">
+      <a href="/">Caixa</a>
+      <a href="/cardapio">Cardápio</a>
+      <a href="/relatorios">Relatórios</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <h1>Relatórios</h1>
+
+    <form id="filtroForm" class="form-inline">
+      <label>De:
+        <input type="date" id="dataInicio">
+      </label>
+      <label>Até:
+        <input type="date" id="dataFim">
+      </label>
+      <button type="submit">Filtrar</button>
+    </form>
+
+    <div id="relatorioContent" class="relatorio-content">
+      <p>Selecione um período e clique em Filtrar.</p>
+    </div>
+  </div>
+
+  <script>
+    const hoje = new Date().toISOString().split('T')[0];
+    document.getElementById('dataInicio').value = hoje;
+    document.getElementById('dataFim').value = hoje;
+
+    document.getElementById('filtroForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inicio = document.getElementById('dataInicio').value;
+      const fim = document.getElementById('dataFim').value;
+
+      const params = new URLSearchParams();
+      if (inicio) params.set('inicio', inicio);
+      if (fim) params.set('fim', fim);
+
+      const res = await fetch(`/api/vendas/relatorio?${params}`);
+      if (!res.ok) {
+        document.getElementById('relatorioContent').innerHTML = '<p class="error">Erro ao carregar relatório.</p>';
+        return;
+      }
+
+      const data = await res.json();
+      renderRelatorio(data);
+    });
+
+    function renderRelatorio(data) {
+      const div = document.getElementById('relatorioContent');
+
+      if (data.vendas.length === 0) {
+        div.innerHTML = '<p>Nenhuma venda encontrada no período.</p>';
+        return;
+      }
+
+      let html = `
+        <div class="relatorio-resumo">
+          <strong>Total do período:</strong> R$ ${data.totalPeriodo.toFixed(2)}
+        </div>
+        <div class="relatorio-secao">
+          <h3>Por forma de pagamento</h3>
+          <table>
+            <thead><tr><th>Forma</th><th>Total</th></tr></thead>
+            <tbody>
+      `;
+
+      const formas = { Dinheiro: 0, Crédito: 0, Débito: 0, PIX: 0 };
+      for (const [forma, total] of Object.entries(data.porForma)) {
+        formas[forma] = total;
+      }
+      for (const [forma, total] of Object.entries(formas)) {
+        if (total > 0) {
+          html += `<tr><td>${forma}</td><td>R$ ${total.toFixed(2)}</td></tr>`;
+        }
+      }
+
+      html += `
+            </tbody>
+          </table>
+        </div>
+        <div class="relatorio-secao">
+          <h3>Itens mais vendidos</h3>
+          <table>
+            <thead><tr><th>Item</th><th>Qtd</th><th>Total</th></tr></thead>
+            <tbody>
+      `;
+
+      data.porItem.forEach(item => {
+        html += `<tr><td>${item.nome}</td><td>${item.qtd}</td><td>R$ ${item.total.toFixed(2)}</td></tr>`;
+      });
+
+      html += `
+            </tbody>
+          </table>
+        </div>
+        <div class="relatorio-secao">
+          <h3>Últimas vendas</h3>
+          <table>
+            <thead><tr><th>Data/Hora</th><th>Itens</th><th>Total</th><th>Forma</th></tr></thead>
+            <tbody>
+      `;
+
+      data.vendas.slice(0, 50).forEach(v => {
+        const dataHora = new Date(v.criadoEm).toLocaleString('pt-BR');
+        const totalItens = v.itens.reduce((s, i) => s + i.qtd, 0);
+        html += `<tr><td>${dataHora}</td><td>${totalItens} itens</td><td>R$ ${Number(v.total).toFixed(2)}</td><td>${v.formaPagamento}</td></tr>`;
+      });
+
+      html += `
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      div.innerHTML = html;
+    }
+
+    document.querySelector('#filtroForm button').click();
+  </script>
+</body>
+</html>

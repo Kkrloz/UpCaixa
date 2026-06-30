@@ -1,0 +1,4 @@
+node_modules/
+.env
+stdout.txt
+stderr.txt

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UpCaixa - Frente de Caixa</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <nav>
+    <a href="/" class="logo">UpCaixa</a>
+    <div class="nav-links">
+      <a href="/">Caixa</a>
+      <a href="/cardapio">Cardápio</a>
+      <a href="/relatorios">Relatórios</a>
+    </div>
+  </nav>
+
+  <div class="caixa-layout">
+    <div class="itens-panel">
+      <div class="categoria-tabs">
+        <% categorias.forEach((cat, idx) => { %>
+          <button class="categoria-tab <%= idx === 0 ? 'active' : '' %>" data-target="<%= cat.id %>">
+            <%= cat.nome %>
+          </button>
+        <% }) %>
+      </div>
+
+      <div class="itens-grid">
+        <% categorias.forEach((cat, idx) => { %>
+          <div class="categoria-items <%= idx === 0 ? 'active' : '' %>" data-categoria="<%= cat.id %>">
+            <% if (cat.itens.length === 0) { %>
+              <p class="empty-msg">Nenhum item nesta categoria.</p>
+            <% } else { %>
+              <% cat.itens.forEach(item => { %>
+                <button class="item-btn"
+                  data-id="<%= item.id %>"
+                  data-nome="<%= item.nome %>"
+                  data-preco="<%= item.preco %>">
+                  <span class="item-nome"><%= item.nome %></span>
+                  <span class="item-preco">R$ <%= Number(item.preco).toFixed(2) %></span>
+                </button>
+              <% }) %>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="carrinho-panel">
+      <h2>Carrinho</h2>
+      <div class="carrinho-itens" id="carrinhoItens">
+        <p class="empty-msg">Nenhum item selecionado.</p>
+      </div>
+      <div class="carrinho-total" id="carrinhoTotal">
+        Total: <span id="totalValor">R$ 0,00</span>
+      </div>
+
+      <div class="formas-pagamento">
+        <h3>Forma de pagamento</h3>
+        <div class="pagamento-botoes">
+          <button class="pagamento-btn" data-forma="Dinheiro">Dinheiro</button>
+          <button class="pagamento-btn" data-forma="Crédito">Crédito</button>
+          <button class="pagamento-btn" data-forma="Débito">Débito</button>
+          <button class="pagamento-btn" data-forma="PIX">PIX</button>
+        </div>
+      </div>
+
+      <button class="btn-finalizar" id="btnFinalizar" disabled>Finalizar Venda</button>
+    </div>
+  </div>
+
+  <script>
+    let cart = [];
+    let selectedPayment = null;
+
+    document.querySelectorAll('.categoria-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.categoria-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.categoria-items').forEach(g => g.classList.remove('active'));
+        tab.classList.add('active');
+        document.querySelector(`.categoria-items[data-categoria="${tab.dataset.target}"]`).classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.item-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.dataset.id);
+        const nome = btn.dataset.nome;
+        const preco = parseFloat(btn.dataset.preco);
+        const existing = cart.find(i => i.itemId === id);
+        if (existing) {
+          existing.qtd++;
+        } else {
+          cart.push({ itemId: id, nome, preco, qtd: 1 });
+        }
+        updateCart();
+      });
+    });
+
+    document.querySelectorAll('.pagamento-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pagamento-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedPayment = btn.dataset.forma;
+        document.getElementById('btnFinalizar').disabled = false;
+      });
+    });
+
+    function updateCart() {
+      const container = document.getElementById('carrinhoItens');
+      const totalSpan = document.getElementById('totalValor');
+
+      if (cart.length === 0) {
+        container.innerHTML = '<p class="empty-msg">Nenhum item selecionado.</p>';
+        totalSpan.textContent = 'R$ 0,00';
+        return;
+      }
+
+      let total = 0;
+      let html = '';
+      cart.forEach(item => {
+        const subtotal = item.preco * item.qtd;
+        total += subtotal;
+        html += `
+          <div class="carrinho-item">
+            <div class="carrinho-item-info">
+              <span class="carrinho-item-nome">${item.nome}</span>
+              <span class="carrinho-item-preco">R$ ${subtotal.toFixed(2)}</span>
+            </div>
+            <div class="carrinho-item-qtd">
+              <button onclick="changeQty(${item.itemId}, -1)">-</button>
+              <span>${item.qtd}</span>
+              <button onclick="changeQty(${item.itemId}, 1)">+</button>
+              <button class="btn-remove" onclick="changeQty(${item.itemId}, -${item.qtd})">×</button>
+            </div>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+      totalSpan.textContent = `R$ ${total.toFixed(2)}`;
+    }
+
+    function changeQty(itemId, delta) {
+      const item = cart.find(i => i.itemId === itemId);
+      if (item) {
+        item.qtd += delta;
+        if (item.qtd <= 0) {
+          cart = cart.filter(i => i.itemId !== itemId);
+        }
+        updateCart();
+      }
+    }
+
+    document.getElementById('btnFinalizar').addEventListener('click', async () => {
+      if (cart.length === 0 || !selectedPayment) return;
+      const btn = document.getElementById('btnFinalizar');
+      btn.disabled = true;
+      btn.textContent = 'Finalizando...';
+
+      try {
+        const res = await fetch('/api/vendas', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            formaPagamento: selectedPayment,
+            itens: cart.map(i => ({ itemId: i.itemId, qtd: i.qtd }))
+          })
+        });
+
+        if (res.ok) {
+          cart = [];
+          selectedPayment = null;
+          document.querySelectorAll('.pagamento-btn').forEach(b => b.classList.remove('selected'));
+          updateCart();
+          document.getElementById('btnFinalizar').disabled = true;
+          btn.textContent = 'Finalizar Venda';
+        } else {
+          const err = await res.json();
+          alert('Erro: ' + (err.erro || 'Erro ao finalizar venda'));
+          btn.disabled = false;
+          btn.textContent = 'Finalizar Venda';
+        }
+      } catch (e) {
+        alert('Erro de conexão');
+        btn.disabled = false;
+        btn.textContent = 'Finalizar Venda';
+      }
+    });
+  </script>
+</body>
+</html>
