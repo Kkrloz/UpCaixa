@@ -1,5 +1,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
+html { color-scheme: light dark; }
+
 :root {
   --bg: #f1f5f9;
   --surface: #ffffff;
@@ -140,7 +142,10 @@ nav {
 h1 {
   font-size: 1.5rem;
   margin-bottom: 20px;
+  color: var(--text);
 }
+
+h2, h3 { color: var(--text); }
 
 /* ---- Toast ---- */
 .toast {
@@ -228,6 +233,7 @@ h1 {
   padding: 1px 7px;
   border-radius: 10px;
   font-weight: 700;
+  display: none;
 }
 
 .itens-grid {
@@ -287,6 +293,7 @@ h1 {
   font-weight: 600;
   text-align: center;
   line-height: 1.3;
+  color: var(--text);
 }
 
 .item-preco {
@@ -322,6 +329,7 @@ h1 {
 
 .carrinho-header h2 {
   font-size: 1.1rem;
+  color: var(--text);
 }
 
 .btn-cancel {
@@ -369,6 +377,7 @@ h1 {
 .ci-nome {
   font-weight: 500;
   font-size: 0.9rem;
+  color: var(--text);
 }
 
 .ci-subtotal {
@@ -419,6 +428,7 @@ h1 {
   min-width: 22px;
   text-align: center;
   font-size: 0.95rem;
+  color: var(--text);
 }
 
 .carrinho-total {
@@ -619,6 +629,7 @@ h1 {
 
 .modal-content h3 {
   margin-bottom: 16px;
+  color: var(--text);
 }
 
 .modal-content label {
@@ -824,6 +835,7 @@ th, td {
   padding: 8px 12px;
   border-bottom: 1px solid var(--border-light);
   font-size: 0.9rem;
+  color: var(--text);
 }
 
 th {
@@ -873,6 +885,7 @@ th {
   width: 150px;
   font-size: 0.85rem;
   flex-shrink: 0;
+  color: var(--text);
 }
 
 .venda-produtos {
@@ -890,6 +903,7 @@ th {
   font-weight: 700;
   font-size: 0.9rem;
   flex-shrink: 0;
+  color: var(--text);
 }
 
 .venda-forma {
@@ -932,7 +946,7 @@ th {
   align-items: center;
 }
 
-.venda-produto .vp-nome { font-weight: 500; }
+.venda-produto .vp-nome { font-weight: 500; color: var(--text); }
 .venda-produto .vp-qtd { text-align: center; color: var(--text-secondary); }
 .venda-produto .vp-unit { text-align: right; color: var(--text-secondary); }
 .venda-produto .vp-subtotal { text-align: right; font-weight: 600; }

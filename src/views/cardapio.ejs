@@ -21,7 +21,7 @@
           <div class="cardapio-item" data-id="<%= cat.id %>">
             <span><%= cat.nome %></span>
             <div class="cardapio-actions">
-              <button onclick="editarCategoria(<%= cat.id %>, '<%= cat.nome %>')">Editar</button>
+              <button onclick="editarCategoria(<%= cat.id %>, <%= JSON.stringify(cat.nome) %>)">Editar</button>
               <button class="btn-danger" onclick="excluirCategoria(<%= cat.id %>)">Excluir</button>
             </div>
           </div>
@@ -41,7 +41,7 @@
             <div class="cardapio-item" data-id="<%= item.id %>">
               <span><%= item.nome %> <small>R$ <%= Number(item.preco).toFixed(2) %></small> <em><%= cat.nome %></em></span>
               <div class="cardapio-actions">
-                <button onclick="editarItem(<%= item.id %>, '<%= item.nome %>', <%= item.preco %>, <%= item.categoriaId %>)">Editar</button>
+                <button onclick="editarItem(<%= item.id %>, <%= JSON.stringify(item.nome) %>, <%= item.preco %>, <%= item.categoriaId %>)">Editar</button>
                 <button class="btn-danger" onclick="excluirItem(<%= item.id %>)">Excluir</button>
               </div>
             </div>
@@ -93,7 +93,8 @@
 
     function editarCategoria(id, nome) {
       document.getElementById('modalTitle').textContent = 'Editar Categoria';
-      document.getElementById('modalFields').innerHTML = '<label>Nome: <input type="text" id="editNome" value="' + nome + '" required></label>';
+      document.getElementById('modalFields').innerHTML = '<label>Nome: <input type="text" id="editNome" required></label>';
+      document.getElementById('editNome').value = nome;
       document.getElementById('modal').classList.remove('hidden');
       document.getElementById('modalForm').onsubmit = async (e) => {
         e.preventDefault();
@@ -134,15 +135,17 @@
     function editarItem(id, nome, preco, categoriaId) {
       document.getElementById('modalTitle').textContent = 'Editar Item';
       document.getElementById('modalFields').innerHTML =
-        '<label>Nome: <input type="text" id="editNome" value="' + nome + '" required></label>' +
-        '<label>Preço: <input type="number" id="editPreco" value="' + preco + '" step="0.01" min="0" required></label>' +
+        '<label>Nome: <input type="text" id="editNome" required></label>' +
+        '<label>Preço: <input type="number" id="editPreco" step="0.01" min="0" required></label>' +
         '<label>Categoria: <select id="editCategoria">' +
           '<% categorias.forEach(cat => { %>' +
             '<option value="<%= cat.id %>"><%= cat.nome %></option>' +
           '<% }) %>' +
         '</select></label>';
-      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('editNome').value = nome;
+      document.getElementById('editPreco').value = preco;
       document.getElementById('editCategoria').value = categoriaId;
+      document.getElementById('modal').classList.remove('hidden');
       document.getElementById('modalForm').onsubmit = async (e) => {
         e.preventDefault();
         const novoNome = document.getElementById('editNome').value.trim();
