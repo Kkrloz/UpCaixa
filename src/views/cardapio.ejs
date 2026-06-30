@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UpCaixa - Cardápio</title>
+  <link rel="icon" type="image/png" href="/restaurante.png">
   <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js" defer></script>
@@ -77,18 +78,29 @@
   </div>
 
   <script>
+    async function enviarComLoading(el, url, options) {
+      el.disabled = true;
+      el.innerHTML = '<span class="spinner"></span> Salvando...';
+      try {
+        const res = await fetch(url, options);
+        if (res.ok) location.reload();
+        else { const err = await res.json(); alert(err.erro); }
+      } catch(e) { alert('Erro de conexão'); }
+      el.disabled = false;
+      el.textContent = 'Salvar';
+    }
+
     document.getElementById('formCategoria').addEventListener('submit', async (e) => {
       e.preventDefault();
       const input = document.getElementById('inputCategoria');
       const nome = input.value.trim();
       if (!nome) return;
-      const res = await fetch('/api/categorias', {
+      const btn = e.target.querySelector('button');
+      await enviarComLoading(btn, '/api/categorias', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nome })
       });
-      if (res.ok) location.reload();
-      else { const err = await res.json(); alert(err.erro); }
     });
 
     function editarCategoria(id, nome) {
@@ -100,13 +112,12 @@
         e.preventDefault();
         const novoNome = document.getElementById('editNome').value.trim();
         if (!novoNome) return;
-        const res = await fetch('/api/categorias/' + id, {
+        const btn = e.target.querySelector('button[type="submit"]');
+        await enviarComLoading(btn, '/api/categorias/' + id, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nome: novoNome })
         });
-        if (res.ok) location.reload();
-        else { const err = await res.json(); alert(err.erro); }
       };
     }
 
@@ -123,13 +134,12 @@
       const preco = document.getElementById('inputItemPreco').value;
       const categoriaId = document.getElementById('inputItemCategoria').value;
       if (!nome || !preco || !categoriaId) return;
-      const res = await fetch('/api/itens', {
+      const btn = e.target.querySelector('button');
+      await enviarComLoading(btn, '/api/itens', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ nome, preco, categoriaId })
       });
-      if (res.ok) location.reload();
-      else { const err = await res.json(); alert(err.erro); }
     });
 
     function editarItem(id, nome, preco, categoriaId) {
@@ -152,13 +162,12 @@
         const novoPreco = document.getElementById('editPreco').value;
         const novaCategoria = document.getElementById('editCategoria').value;
         if (!novoNome || !novoPreco || !novaCategoria) return;
-        const res = await fetch('/api/itens/' + id, {
+        const btn = e.target.querySelector('button[type="submit"]');
+        await enviarComLoading(btn, '/api/itens/' + id, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nome: novoNome, preco: novoPreco, categoriaId: novaCategoria })
         });
-        if (res.ok) location.reload();
-        else { const err = await res.json(); alert(err.erro); }
       };
     }
 

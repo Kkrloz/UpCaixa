@@ -31,11 +31,12 @@ model Venda {
 }
 
 model VendaItem {
-  id        Int    @id @default(autoincrement())
-  vendaId   Int
-  itemId    Int
-  itemNome  String
-  itemPreco Decimal   @db.Decimal(10, 2)
-  qtd       Int       @default(1)
-  venda     Venda     @relation(fields: [vendaId], references: [id])
+  id         Int    @id @default(autoincrement())
+  vendaId    Int
+  itemId     Int
+  itemNome   String
+  itemPreco  Decimal   @db.Decimal(10, 2)
+  qtd        Int       @default(1)
+  observacao String?
+  venda      Venda     @relation(fields: [vendaId], references: [id])
 }

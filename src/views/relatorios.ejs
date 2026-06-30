@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UpCaixa - Relatórios</title>
+  <link rel="icon" type="image/png" href="/restaurante.png">
   <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js" defer></script>
@@ -171,7 +172,7 @@
 
       // Sales list
       html += '<div class="relatorio-secao">' +
-        '<h3>Últimas vendas <button class="btn-copy" onclick="copiarResumo()">📋 Copiar resumo</button></h3>';
+        '<h3>Últimas vendas <button class="btn-copy" onclick="copiarResumo()">📋 Copiar resumo</button> <button class="btn-export" onclick="exportarPlanilha()">📄 Exportar planilha</button></h3>';
 
       data.vendas.forEach(function(v, i) {
         var dataHora = new Date(v.criadoEm).toLocaleString('pt-BR');
@@ -251,6 +252,30 @@
         btn.textContent = '✅ Copiado!';
         setTimeout(function() { btn.textContent = orig; }, 2000);
       });
+    };
+
+    window.exportarPlanilha = function() {
+      var csv = '\uFEFF';
+      csv += 'Item;Qtd;Total (R$);%\n';
+      var rows = document.querySelectorAll('.relatorio-secao table tbody tr');
+      rows.forEach(function(row) {
+        var cols = row.querySelectorAll('td');
+        if (cols.length >= 4) {
+          csv += cols[0].textContent + ';' + cols[1].textContent + ';' + cols[2].textContent.replace('R$ ', '').replace(',', '.') + ';' + cols[3].textContent + '\n';
+        }
+      });
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'relatorio_upcaixa.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+      var btn = document.querySelector('.btn-export');
+      var orig = btn.textContent;
+      btn.textContent = '✅ Baixado!';
+      setTimeout(function() { btn.textContent = orig; }, 2000);
     };
 
     // Auto-load today

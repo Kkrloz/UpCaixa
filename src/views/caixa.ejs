@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UpCaixa - Frente de Caixa</title>
+  <link rel="icon" type="image/png" href="/restaurante.png">
   <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="/style.css">
   <script src="/theme.js" defer></script>
@@ -21,6 +22,8 @@
           </button>
         <% }) %>
       </div>
+
+      <input type="text" class="search-input" id="searchInput" placeholder="Buscar item..." autocomplete="off">
 
       <div class="itens-grid">
         <% categorias.forEach((cat, idx) => { %>
@@ -47,7 +50,10 @@
     <div class="carrinho-panel">
       <div class="carrinho-header">
         <h2>Carrinho</h2>
-        <button class="btn-cancel" id="btnCancelar" style="display:none">Cancelar</button>
+        <div>
+          <button class="btn-cancel" id="btnCancelar" style="display:none">Cancelar</button>
+          <button class="btn-cancel-venda" id="btnCancelarVenda" style="display:none" disabled>Cancelar última</button>
+        </div>
       </div>
       <div class="carrinho-itens" id="carrinhoItens">
         <p class="empty-msg" id="emptyCartMsg">Nenhum item selecionado.</p>
@@ -79,19 +85,40 @@
     var totalSpan = document.getElementById('totalValor');
     var btnFinalizar = document.getElementById('btnFinalizar');
     var btnCancelar = document.getElementById('btnCancelar');
+    var btnCancelarVenda = document.getElementById('btnCancelarVenda');
     var emptyMsg = document.getElementById('emptyCartMsg');
+    var searchInput = document.getElementById('searchInput');
 
-    // Category tabs
+    // --- Category tabs ---
     document.getElementById('categoriaTabs').addEventListener('click', function(e) {
       var tab = e.target.closest('.categoria-tab');
       if (!tab) return;
-      document.querySelectorAll('.categoria-tab').forEach(function(t) { t.classList.remove('active'); });
-      document.querySelectorAll('.categoria-items').forEach(function(g) { g.classList.remove('active'); });
-      tab.classList.add('active');
-      document.querySelector('.categoria-items[data-categoria="' + tab.dataset.target + '"]').classList.add('active');
+      ativarAba(tab.dataset.target);
     });
 
-    // Item buttons
+    function ativarAba(catId) {
+      document.querySelectorAll('.categoria-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.categoria-items').forEach(function(g) { g.classList.remove('active'); });
+      document.querySelector('.categoria-tab[data-target="' + catId + '"]').classList.add('active');
+      document.querySelector('.categoria-items[data-categoria="' + catId + '"]').classList.add('active');
+    }
+
+    // --- Search ---
+    searchInput.addEventListener('input', function() {
+      var q = this.value.toLowerCase().trim();
+      document.querySelectorAll('.item-btn').forEach(function(btn) {
+        var nome = btn.dataset.nome.toLowerCase();
+        btn.style.display = (!q || nome.indexOf(q) !== -1) ? '' : 'none';
+      });
+      if (q) {
+        document.querySelectorAll('.categoria-items').forEach(function(g) { g.classList.add('active'); });
+      } else {
+        var activeTab = document.querySelector('.categoria-tab.active');
+        if (activeTab) ativarAba(activeTab.dataset.target);
+      }
+    });
+
+    // --- Item buttons ---
     document.querySelector('.itens-grid').addEventListener('click', function(e) {
       var btn = e.target.closest('.item-btn');
       if (!btn) return;
@@ -112,7 +139,7 @@
       }
     });
 
-    // Payment buttons
+    // --- Payment buttons ---
     document.querySelector('.pagamento-botoes').addEventListener('click', function(e) {
       var btn = e.target.closest('.pagamento-btn');
       if (!btn) return;
@@ -122,7 +149,7 @@
       btnFinalizar.disabled = cart.size === 0;
     });
 
-    // Cart event delegation
+    // --- Cart event delegation ---
     cartContainer.addEventListener('click', function(e) {
       var btn = e.target.closest('button');
       if (!btn) return;
@@ -143,6 +170,17 @@
       }
     });
 
+    // --- Observação (blur/delegation) ---
+    cartContainer.addEventListener('blur', function(e) {
+      if (e.target.classList.contains('obs-input')) {
+        var el = e.target.closest('.carrinho-item');
+        if (!el) return;
+        var id = Number(el.dataset.itemId);
+        var entry = cart.get(id);
+        if (entry) entry.obs = e.target.value;
+      }
+    }, true);
+
     function addItemToCart(id, nome, preco, catId) {
       var el = document.createElement('div');
       el.className = 'carrinho-item';
@@ -153,6 +191,9 @@
           '<span class="ci-nome">' + nome + '</span>' +
           '<span class="ci-subtotal">R$ ' + preco.toFixed(2) + '</span>' +
         '</div>' +
+        '<div class="carrinho-item-obs">' +
+          '<input class="obs-input" placeholder="Observação..." maxlength="100">' +
+        '</div>' +
         '<div class="carrinho-item-qtd">' +
           '<button class="qtd-minus">−</button>' +
           '<span class="qtd-valor">1</span>' +
@@ -162,7 +203,7 @@
 
       if (emptyMsg) emptyMsg.style.display = 'none';
       cartContainer.appendChild(el);
-      cart.set(id, { nome: nome, preco: preco, qtd: 1, catId: catId, el: el });
+      cart.set(id, { nome: nome, preco: preco, qtd: 1, catId: catId, el: el, obs: '' });
       updateTotal();
       updateBadges();
     }
@@ -194,6 +235,7 @@
       cart.forEach(function(entry) { total += entry.preco * entry.qtd; });
       totalSpan.textContent = 'R$ ' + total.toFixed(2);
       btnCancelar.style.display = cart.size > 0 ? '' : 'none';
+      btnCancelarVenda.style.display = cart.size === 0 ? '' : 'none';
       if (cart.size > 0 && selectedPayment) btnFinalizar.disabled = false;
     }
 
@@ -215,7 +257,9 @@
       });
     }
 
+    // --- Cancel cart ---
     btnCancelar.addEventListener('click', function() {
+      if (!confirm('Cancelar o carrinho?')) return;
       cart.forEach(function(entry) { entry.el.remove(); });
       cart.clear();
       updateTotal();
@@ -227,6 +271,36 @@
       selectedPayment = null;
     });
 
+    // --- Cancel last sale ---
+    btnCancelarVenda.addEventListener('click', async function() {
+      var btn = this;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+      try {
+        var res = await fetch('/api/vendas/ultima');
+        var venda = await res.json();
+        if (!venda) { showToast('Nenhuma venda para cancelar', 'error'); btn.disabled = false; btn.textContent = 'Cancelar última'; return; }
+        var msg = 'Cancelar última venda?\n\n' +
+          'Data: ' + new Date(venda.criadoEm).toLocaleString('pt-BR') + '\n' +
+          'Total: R$ ' + Number(venda.total).toFixed(2) + '\n' +
+          'Pagamento: ' + venda.formaPagamento + '\n' +
+          'Itens: ' + venda.itens.map(function(i) { return i.itemNome + ' x' + i.qtd; }).join(', ');
+        if (!confirm(msg)) { btn.disabled = false; btn.textContent = 'Cancelar última'; return; }
+        var delRes = await fetch('/api/vendas/' + venda.id, { method: 'DELETE' });
+        if (delRes.ok) {
+          showToast('Venda cancelada!', 'success');
+        } else {
+          var err = await delRes.json();
+          showToast(err.erro || 'Erro ao cancelar', 'error');
+        }
+      } catch(e) {
+        showToast('Erro de conexão', 'error');
+      }
+      btn.disabled = false;
+      btn.textContent = 'Cancelar última';
+    });
+
+    // --- Finalize sale ---
     btnFinalizar.addEventListener('click', async function() {
       if (cart.size === 0 || !selectedPayment) return;
       var btn = this;
@@ -235,7 +309,7 @@
 
       var itens = [];
       cart.forEach(function(entry, id) {
-        itens.push({ itemId: id, qtd: entry.qtd });
+        itens.push({ itemId: id, qtd: entry.qtd, observacao: entry.obs || '' });
       });
 
       try {
@@ -269,6 +343,21 @@
       btn.textContent = 'Finalizar Venda';
     });
 
+    // --- Keyboard shortcuts ---
+    document.addEventListener('keydown', function(e) {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'Enter' && !btnFinalizar.disabled) {
+        btnFinalizar.click();
+      } else if (e.key === 'Escape' && btnCancelar.style.display !== 'none') {
+        btnCancelar.click();
+      } else if (e.key >= '1' && e.key <= '9') {
+        var tabs = document.querySelectorAll('.categoria-tab');
+        var idx = parseInt(e.key) - 1;
+        if (idx < tabs.length) ativarAba(tabs[idx].dataset.target);
+      }
+    });
+
+    // --- Toast ---
     function showToast(msg, type) {
       var toast = document.getElementById('toast');
       toast.textContent = msg;

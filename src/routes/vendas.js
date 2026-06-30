@@ -3,7 +3,7 @@ const prisma = require('../db');
 
 const router = Router();
 
-router.post('/', async (req, res) => {
+router.post('/', async (req, res, next) => {
   try {
     const { itens: itensData, formaPagamento } = req.body;
 
@@ -26,7 +26,8 @@ router.post('/', async (req, res) => {
             itemId: i.itemId,
             itemNome: itens.find(item => item.id === i.itemId).nome,
             itemPreco: itens.find(item => item.id === i.itemId).preco,
-            qtd: i.qtd
+            qtd: i.qtd,
+            observacao: i.observacao || null
           }))
         }
       },
@@ -35,11 +36,11 @@ router.post('/', async (req, res) => {
 
     res.json(venda);
   } catch (err) {
-    res.status(400).json({ erro: err.message });
+    next(err);
   }
 });
 
-router.get('/relatorio', async (req, res) => {
+router.get('/relatorio', async (req, res, next) => {
   try {
     const { inicio, fim } = req.query;
     const where = {};
@@ -89,7 +90,32 @@ router.get('/relatorio', async (req, res) => {
       porItem: resumoItens
     });
   } catch (err) {
-    res.status(400).json({ erro: err.message });
+    next(err);
+  }
+});
+
+router.get('/ultima', async (req, res, next) => {
+  try {
+    const venda = await prisma.venda.findFirst({
+      orderBy: { criadoEm: 'desc' },
+      include: { itens: true }
+    });
+    res.json(venda || null);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const venda = await prisma.venda.findUnique({ where: { id } });
+    if (!venda) return res.status(404).json({ erro: 'Venda não encontrada' });
+    await prisma.vendaItem.deleteMany({ where: { vendaId: id } });
+    await prisma.venda.delete({ where: { id } });
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
   }
 });
 
