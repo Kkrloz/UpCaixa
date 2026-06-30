@@ -5,18 +5,14 @@
   "main": "src/server.js",
   "scripts": {
     "build": "prisma generate",
-    "start": "node src/server.js",
+    "start": "prisma migrate deploy && node src/server.js",
     "dev": "node --watch src/server.js",
-    "postinstall": "prisma generate",
-    "migrate:turso": "turso db shell upcaixa < prisma/migrations/20260630172128_init/migration.sql"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@libsql/client": "^0.8.0",
-    "@prisma/adapter-libsql": "^5.0.0",
     "@prisma/client": "^5.0.0",
     "ejs": "^3.1.9",
-    "express": "^4.18.2",
-    "pg": "^8.13.0"
+    "express": "^4.18.2"
   },
   "devDependencies": {
     "prisma": "^5.0.0"

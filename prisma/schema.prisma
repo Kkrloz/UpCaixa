@@ -1,11 +1,11 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 model Categoria {
@@ -17,14 +17,14 @@ model Categoria {
 model Item {
   id          Int       @id @default(autoincrement())
   nome        String
-  preco       Decimal
+  preco       Decimal   @db.Decimal(10, 2)
   categoriaId Int
   categoria   Categoria @relation(fields: [categoriaId], references: [id])
 }
 
 model Venda {
   id             Int         @id @default(autoincrement())
-  total          Decimal
+  total          Decimal     @db.Decimal(10, 2)
   formaPagamento String
   criadoEm       DateTime    @default(now())
   itens          VendaItem[]
@@ -35,7 +35,7 @@ model VendaItem {
   vendaId   Int
   itemId    Int
   itemNome  String
-  itemPreco Decimal
+  itemPreco Decimal   @db.Decimal(10, 2)
   qtd       Int       @default(1)
   venda     Venda     @relation(fields: [vendaId], references: [id])
 }

@@ -4,7 +4,7 @@
     "builder": "NIXPACKS"
   },
   "deploy": {
-    "startCommand": "node src/server.js",
+    "startCommand": "prisma migrate deploy && node src/server.js",
     "healthcheckPath": "/",
     "healthcheckTimeout": 30
   }
