@@ -75,6 +75,7 @@
 
       <button class="btn-finalizar" id="btnFinalizar" disabled>Finalizar Venda</button>
     </div>
+    <button class="cart-toggle-mobile" id="cartToggle">🛒 Ver carrinho</button>
   </div>
 
   <div id="toast" class="toast"></div>
@@ -375,6 +376,39 @@
       clearTimeout(toast._timeout);
       toast._timeout = setTimeout(function() { toast.classList.remove('show'); }, 3000);
     }
+
+    // --- Mobile cart toggle ---
+    var cartToggle = document.getElementById('cartToggle');
+    var carrinhoPanel = document.querySelector('.carrinho-panel');
+
+    function atualizarToggleCarrinho() {
+      if (window.innerWidth <= 480) {
+        cartToggle.style.display = carrinhoPanel.classList.contains('show') ? 'none' : '';
+      } else {
+        cartToggle.style.display = 'none';
+        carrinhoPanel.classList.remove('show');
+      }
+    }
+
+    if (cartToggle) {
+      cartToggle.addEventListener('click', function() {
+        carrinhoPanel.classList.toggle('show');
+        cartToggle.style.display = 'none';
+      });
+      window.addEventListener('resize', atualizarToggleCarrinho);
+      atualizarToggleCarrinho();
+    }
+
+    // Cart changes trigger mobile toggle update
+    var _origUpdateTotal = updateTotal;
+    updateTotal = function() {
+      _origUpdateTotal();
+      if (window.innerWidth <= 480 && cart.size > 0) {
+        cartToggle.style.display = 'none';
+      } else if (window.innerWidth <= 480 && cart.size === 0) {
+        cartToggle.style.display = carrinhoPanel.classList.contains('show') ? 'none' : '';
+      }
+    };
   </script>
 </body>
 </html>
