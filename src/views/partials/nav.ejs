@@ -1,0 +1,9 @@
+<nav>
+  <a href="/" class="logo">UpCaixa</a>
+  <div class="nav-links">
+    <a href="/" class="<%= active === 'caixa' ? 'active' : '' %>">Caixa</a>
+    <a href="/cardapio" class="<%= active === 'cardapio' ? 'active' : '' %>">Cardápio</a>
+    <a href="/relatorios" class="<%= active === 'relatorios' ? 'active' : '' %>">Relatórios</a>
+  </div>
+  <button id="themeToggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Alternar tema"></button>
+</nav>

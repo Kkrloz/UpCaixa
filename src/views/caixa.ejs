@@ -4,24 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UpCaixa - Frente de Caixa</title>
+  <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
   <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js" defer></script>
 </head>
 <body>
-  <nav>
-    <a href="/" class="logo">UpCaixa</a>
-    <div class="nav-links">
-      <a href="/">Caixa</a>
-      <a href="/cardapio">Cardápio</a>
-      <a href="/relatorios">Relatórios</a>
-    </div>
-  </nav>
+  <%- include('partials/nav', { active: 'caixa' }) %>
 
   <div class="caixa-layout">
     <div class="itens-panel">
-      <div class="categoria-tabs">
+      <div class="categoria-tabs" id="categoriaTabs">
         <% categorias.forEach((cat, idx) => { %>
           <button class="categoria-tab <%= idx === 0 ? 'active' : '' %>" data-target="<%= cat.id %>">
             <%= cat.nome %>
+            <span class="tab-badge" id="badge<%= cat.id %>" style="display:none">0</span>
           </button>
         <% }) %>
       </div>
@@ -36,7 +32,8 @@
                 <button class="item-btn"
                   data-id="<%= item.id %>"
                   data-nome="<%= item.nome %>"
-                  data-preco="<%= item.preco %>">
+                  data-preco="<%= item.preco %>"
+                  data-categoria="<%= item.categoriaId %>">
                   <span class="item-nome"><%= item.nome %></span>
                   <span class="item-preco">R$ <%= Number(item.preco).toFixed(2) %></span>
                 </button>
@@ -48,11 +45,14 @@
     </div>
 
     <div class="carrinho-panel">
-      <h2>Carrinho</h2>
-      <div class="carrinho-itens" id="carrinhoItens">
-        <p class="empty-msg">Nenhum item selecionado.</p>
+      <div class="carrinho-header">
+        <h2>Carrinho</h2>
+        <button class="btn-cancel" id="btnCancelar" style="display:none">Cancelar</button>
       </div>
-      <div class="carrinho-total" id="carrinhoTotal">
+      <div class="carrinho-itens" id="carrinhoItens">
+        <p class="empty-msg" id="emptyCartMsg">Nenhum item selecionado.</p>
+      </div>
+      <div class="carrinho-total">
         Total: <span id="totalValor">R$ 0,00</span>
       </div>
 
@@ -70,123 +70,212 @@
     </div>
   </div>
 
+  <div id="toast" class="toast"></div>
+
   <script>
-    let cart = [];
-    let selectedPayment = null;
+    var cart = new Map();
+    var selectedPayment = null;
+    var cartContainer = document.getElementById('carrinhoItens');
+    var totalSpan = document.getElementById('totalValor');
+    var btnFinalizar = document.getElementById('btnFinalizar');
+    var btnCancelar = document.getElementById('btnCancelar');
+    var emptyMsg = document.getElementById('emptyCartMsg');
 
-    document.querySelectorAll('.categoria-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.categoria-tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.categoria-items').forEach(g => g.classList.remove('active'));
-        tab.classList.add('active');
-        document.querySelector(`.categoria-items[data-categoria="${tab.dataset.target}"]`).classList.add('active');
-      });
+    // Category tabs
+    document.getElementById('categoriaTabs').addEventListener('click', function(e) {
+      var tab = e.target.closest('.categoria-tab');
+      if (!tab) return;
+      document.querySelectorAll('.categoria-tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.categoria-items').forEach(function(g) { g.classList.remove('active'); });
+      tab.classList.add('active');
+      document.querySelector('.categoria-items[data-categoria="' + tab.dataset.target + '"]').classList.add('active');
     });
 
-    document.querySelectorAll('.item-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = Number(btn.dataset.id);
-        const nome = btn.dataset.nome;
-        const preco = parseFloat(btn.dataset.preco);
-        const existing = cart.find(i => i.itemId === id);
-        if (existing) {
-          existing.qtd++;
+    // Item buttons
+    document.querySelector('.itens-grid').addEventListener('click', function(e) {
+      var btn = e.target.closest('.item-btn');
+      if (!btn) return;
+      var id = Number(btn.dataset.id);
+      var nome = btn.dataset.nome;
+      var preco = parseFloat(btn.dataset.preco);
+      var catId = Number(btn.dataset.categoria);
+
+      btn.classList.add('flash');
+      setTimeout(function() { btn.classList.remove('flash'); }, 400);
+
+      if (cart.has(id)) {
+        var entry = cart.get(id);
+        entry.qtd++;
+        updateItemQty(id);
+      } else {
+        addItemToCart(id, nome, preco, catId);
+      }
+    });
+
+    // Payment buttons
+    document.querySelector('.pagamento-botoes').addEventListener('click', function(e) {
+      var btn = e.target.closest('.pagamento-btn');
+      if (!btn) return;
+      document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      selectedPayment = btn.dataset.forma;
+      btnFinalizar.disabled = cart.size === 0;
+    });
+
+    // Cart event delegation
+    cartContainer.addEventListener('click', function(e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      var el = btn.closest('.carrinho-item');
+      if (!el) return;
+      var id = Number(el.dataset.itemId);
+
+      if (btn.classList.contains('qtd-plus')) {
+        cart.get(id).qtd++;
+        updateItemQty(id);
+      } else if (btn.classList.contains('qtd-minus')) {
+        var entry = cart.get(id);
+        entry.qtd--;
+        if (entry.qtd <= 0) removeItem(id);
+        else updateItemQty(id);
+      } else if (btn.classList.contains('qtd-remove')) {
+        removeItem(id);
+      }
+    });
+
+    function addItemToCart(id, nome, preco, catId) {
+      var el = document.createElement('div');
+      el.className = 'carrinho-item';
+      el.dataset.itemId = id;
+      el.dataset.categoria = catId;
+      el.innerHTML =
+        '<div class="carrinho-item-info">' +
+          '<span class="ci-nome">' + nome + '</span>' +
+          '<span class="ci-subtotal">R$ ' + preco.toFixed(2) + '</span>' +
+        '</div>' +
+        '<div class="carrinho-item-qtd">' +
+          '<button class="qtd-minus">−</button>' +
+          '<span class="qtd-valor">1</span>' +
+          '<button class="qtd-plus">+</button>' +
+          '<button class="qtd-remove">✕</button>' +
+        '</div>';
+
+      if (emptyMsg) emptyMsg.style.display = 'none';
+      cartContainer.appendChild(el);
+      cart.set(id, { nome: nome, preco: preco, qtd: 1, catId: catId, el: el });
+      updateTotal();
+      updateBadges();
+    }
+
+    function updateItemQty(id) {
+      var entry = cart.get(id);
+      entry.el.querySelector('.qtd-valor').textContent = entry.qtd;
+      entry.el.querySelector('.ci-subtotal').textContent = 'R$ ' + (entry.preco * entry.qtd).toFixed(2);
+      updateTotal();
+    }
+
+    function removeItem(id) {
+      var entry = cart.get(id);
+      entry.el.remove();
+      cart.delete(id);
+      updateTotal();
+      updateBadges();
+      if (cart.size === 0) {
+        if (emptyMsg) emptyMsg.style.display = '';
+        btnFinalizar.disabled = true;
+        btnCancelar.style.display = 'none';
+        document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
+        selectedPayment = null;
+      }
+    }
+
+    function updateTotal() {
+      var total = 0;
+      cart.forEach(function(entry) { total += entry.preco * entry.qtd; });
+      totalSpan.textContent = 'R$ ' + total.toFixed(2);
+      btnCancelar.style.display = cart.size > 0 ? '' : 'none';
+      if (cart.size > 0 && selectedPayment) btnFinalizar.disabled = false;
+    }
+
+    function updateBadges() {
+      var counts = {};
+      cart.forEach(function(entry) {
+        var c = entry.catId;
+        counts[c] = (counts[c] || 0) + entry.qtd;
+      });
+      document.querySelectorAll('.categoria-tab').forEach(function(tab) {
+        var catId = Number(tab.dataset.target);
+        var badge = document.getElementById('badge' + catId);
+        if (counts[catId]) {
+          badge.textContent = counts[catId];
+          badge.style.display = '';
         } else {
-          cart.push({ itemId: id, nome, preco, qtd: 1 });
+          badge.style.display = 'none';
         }
-        updateCart();
       });
-    });
-
-    document.querySelectorAll('.pagamento-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.pagamento-btn').forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedPayment = btn.dataset.forma;
-        document.getElementById('btnFinalizar').disabled = false;
-      });
-    });
-
-    function updateCart() {
-      const container = document.getElementById('carrinhoItens');
-      const totalSpan = document.getElementById('totalValor');
-
-      if (cart.length === 0) {
-        container.innerHTML = '<p class="empty-msg">Nenhum item selecionado.</p>';
-        totalSpan.textContent = 'R$ 0,00';
-        return;
-      }
-
-      let total = 0;
-      let html = '';
-      cart.forEach(item => {
-        const subtotal = item.preco * item.qtd;
-        total += subtotal;
-        html += `
-          <div class="carrinho-item">
-            <div class="carrinho-item-info">
-              <span class="carrinho-item-nome">${item.nome}</span>
-              <span class="carrinho-item-preco">R$ ${subtotal.toFixed(2)}</span>
-            </div>
-            <div class="carrinho-item-qtd">
-              <button onclick="changeQty(${item.itemId}, -1)">-</button>
-              <span>${item.qtd}</span>
-              <button onclick="changeQty(${item.itemId}, 1)">+</button>
-              <button class="btn-remove" onclick="changeQty(${item.itemId}, -${item.qtd})">×</button>
-            </div>
-          </div>
-        `;
-      });
-      container.innerHTML = html;
-      totalSpan.textContent = `R$ ${total.toFixed(2)}`;
     }
 
-    function changeQty(itemId, delta) {
-      const item = cart.find(i => i.itemId === itemId);
-      if (item) {
-        item.qtd += delta;
-        if (item.qtd <= 0) {
-          cart = cart.filter(i => i.itemId !== itemId);
-        }
-        updateCart();
-      }
-    }
+    btnCancelar.addEventListener('click', function() {
+      cart.forEach(function(entry) { entry.el.remove(); });
+      cart.clear();
+      updateTotal();
+      updateBadges();
+      if (emptyMsg) emptyMsg.style.display = '';
+      btnFinalizar.disabled = true;
+      btnCancelar.style.display = 'none';
+      document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
+      selectedPayment = null;
+    });
 
-    document.getElementById('btnFinalizar').addEventListener('click', async () => {
-      if (cart.length === 0 || !selectedPayment) return;
-      const btn = document.getElementById('btnFinalizar');
+    btnFinalizar.addEventListener('click', async function() {
+      if (cart.size === 0 || !selectedPayment) return;
+      var btn = this;
       btn.disabled = true;
       btn.textContent = 'Finalizando...';
 
+      var itens = [];
+      cart.forEach(function(entry, id) {
+        itens.push({ itemId: id, qtd: entry.qtd });
+      });
+
       try {
-        const res = await fetch('/api/vendas', {
+        var res = await fetch('/api/vendas', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            formaPagamento: selectedPayment,
-            itens: cart.map(i => ({ itemId: i.itemId, qtd: i.qtd }))
-          })
+          body: JSON.stringify({ formaPagamento: selectedPayment, itens: itens })
         });
 
         if (res.ok) {
-          cart = [];
+          var data = await res.json();
+          var vendaTotal = Number(data.total).toFixed(2);
+          showToast('Venda finalizada! R$ ' + vendaTotal, 'success');
+          cart.forEach(function(entry) { entry.el.remove(); });
+          cart.clear();
+          updateTotal();
+          updateBadges();
+          if (emptyMsg) emptyMsg.style.display = '';
+          btnFinalizar.disabled = true;
+          btnCancelar.style.display = 'none';
+          document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
           selectedPayment = null;
-          document.querySelectorAll('.pagamento-btn').forEach(b => b.classList.remove('selected'));
-          updateCart();
-          document.getElementById('btnFinalizar').disabled = true;
-          btn.textContent = 'Finalizar Venda';
         } else {
-          const err = await res.json();
-          alert('Erro: ' + (err.erro || 'Erro ao finalizar venda'));
-          btn.disabled = false;
-          btn.textContent = 'Finalizar Venda';
+          var err = await res.json();
+          showToast(err.erro || 'Erro ao finalizar', 'error');
         }
-      } catch (e) {
-        alert('Erro de conexão');
-        btn.disabled = false;
-        btn.textContent = 'Finalizar Venda';
+      } catch(e) {
+        showToast('Erro de conexão', 'error');
       }
+      btn.disabled = false;
+      btn.textContent = 'Finalizar Venda';
     });
+
+    function showToast(msg, type) {
+      var toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast ' + type + ' show';
+      clearTimeout(toast._timeout);
+      toast._timeout = setTimeout(function() { toast.classList.remove('show'); }, 3000);
+    }
   </script>
 </body>
 </html>

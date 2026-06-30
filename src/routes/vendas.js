@@ -55,7 +55,9 @@ router.get('/relatorio', async (req, res) => {
       orderBy: { criadoEm: 'desc' }
     });
 
+    const totalVendas = vendas.length;
     const totalPeriodo = vendas.reduce((s, v) => s + Number(v.total), 0);
+    const ticketMedio = totalVendas > 0 ? totalPeriodo / totalVendas : 0;
 
     const porForma = {};
     const porItem = {};
@@ -75,9 +77,14 @@ router.get('/relatorio', async (req, res) => {
       .map(([nome, dados]) => ({ nome, ...dados }))
       .sort((a, b) => b.total - a.total);
 
+    const topItem = resumoItens.length > 0 ? resumoItens[0].nome : null;
+
     res.json({
       vendas,
       totalPeriodo,
+      totalVendas,
+      ticketMedio,
+      topItem,
       porForma,
       porItem: resumoItens
     });

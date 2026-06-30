@@ -8,7 +8,7 @@ router.get('/', async (req, res) => {
     include: { itens: true },
     orderBy: { id: 'asc' }
   });
-  res.render('caixa', { categorias });
+  res.render('caixa', { categorias, active: 'caixa' });
 });
 
 router.get('/cardapio', async (req, res) => {
@@ -16,11 +16,11 @@ router.get('/cardapio', async (req, res) => {
     include: { itens: true },
     orderBy: { id: 'asc' }
   });
-  res.render('cardapio', { categorias });
+  res.render('cardapio', { categorias, active: 'cardapio' });
 });
 
 router.get('/relatorios', async (req, res) => {
-  res.render('relatorios');
+  res.render('relatorios', { active: 'relatorios' });
 });
 
 module.exports = router;
