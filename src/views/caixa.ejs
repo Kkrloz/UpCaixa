@@ -240,6 +240,7 @@
       btnCancelar.style.display = cart.size > 0 ? '' : 'none';
       btnCancelarVenda.style.display = cart.size === 0 ? '' : 'none';
       if (cart.size > 0 && selectedPayment) btnFinalizar.disabled = false;
+      btnCancelarVenda.disabled = cart.size > 0;
     }
 
     function updateBadges() {
@@ -351,7 +352,7 @@
       } catch(e) {
         showToast('Erro de conexão', 'error');
       }
-      btn.disabled = false;
+      if (cart.size > 0) { btn.disabled = false; }
       btn.textContent = 'Finalizar Venda';
     });
 
