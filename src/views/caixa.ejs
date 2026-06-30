@@ -215,6 +215,7 @@
       entry.el.querySelector('.qtd-valor').textContent = entry.qtd;
       entry.el.querySelector('.ci-subtotal').textContent = 'R$ ' + (entry.preco * entry.qtd).toFixed(2);
       updateTotal();
+      updateBadges();
     }
 
     function removeItem(id) {
