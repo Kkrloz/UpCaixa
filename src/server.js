@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const session = require('express-session');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -8,7 +9,14 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use(express.json());
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'upcaixa-secret',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { maxAge: 24 * 60 * 60 * 1000 }
+}));
 
+app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/pages'));
 app.use('/api/itens', require('./routes/itens'));
 app.use('/api/categorias', require('./routes/categorias'));

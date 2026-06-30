@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UpCaixa - Login</title>
+  <link rel="icon" type="image/png" href="/restaurante.png">
+  <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/theme.js" defer></script>
+</head>
+<body class="login-body">
+  <div class="login-card">
+    <img src="/restaurante.png" alt="" class="login-logo">
+    <h1>UpCaixa</h1>
+    <p class="login-subtitle">Frente de Caixa</p>
+
+    <% if (erro) { %>
+      <div class="login-erro"><%= erro %></div>
+    <% } %>
+
+    <form method="POST" action="/login" class="login-form">
+      <input type="hidden" name="redirect" value="<%= redirect %>">
+      <input type="password" name="senha" class="login-input" placeholder="Digite a senha" autofocus>
+      <button type="submit" class="login-btn">Entrar</button>
+    </form>
+
+    <button id="themeToggle" class="theme-toggle login-theme-btn" onclick="toggleTheme()" aria-label="Alternar tema"></button>
+  </div>
+
+  <script>
+    document.querySelector('.login-form').addEventListener('submit', function(e) {
+      var btn = this.querySelector('.login-btn');
+      btn.disabled = true;
+      btn.textContent = 'Entrando...';
+    });
+  </script>
+</body>
+</html>

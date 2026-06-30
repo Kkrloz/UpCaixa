@@ -1,7 +1,10 @@
 const { Router } = require('express');
 const prisma = require('../db');
+const { requireAuth } = require('../middleware/auth');
 
 const router = Router();
+
+router.use(requireAuth);
 
 router.get('/', async (req, res) => {
   const categorias = await prisma.categoria.findMany({
