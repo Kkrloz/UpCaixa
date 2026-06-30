@@ -1,4 +1,6 @@
 node_modules/
 .env
+.env.supabase
+data/
 stdout.txt
 stderr.txt
