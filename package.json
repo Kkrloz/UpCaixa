@@ -4,8 +4,10 @@
   "description": "Frente de caixa para restaurante",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "build": "prisma generate",
+    "start": "prisma migrate deploy && node src/server.js",
+    "dev": "node --watch src/server.js",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^5.0.0",
