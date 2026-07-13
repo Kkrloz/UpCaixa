@@ -1,6 +1,6 @@
 <div align="center">
   <h1>🏪 UpCaixa</h1>
-  <p><strong>Sistema de frente de caixa para restaurantes — rápido, responsivo e com tema claro/escuro.</strong></p>
+  <p><strong>Point-of-sale system for restaurants — fast, responsive, with dark/light theme.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 20">
@@ -16,43 +16,43 @@
 
 ---
 
-## 📋 Sobre
+## 📋 About
 
-O **UpCaixa** é um sistema de frente de caixa para restaurantes, projetado para ser rápido e simples de usar. Com carrinho otimizado (manipulação direta de DOM, sem rebuild de innerHTML), atalhos de teclado, proteção por senha e layout responsivo que funciona do desktop ao celular.
-
----
-
-## ✨ Funcionalidades
-
-- **Frente de caixa** — Carrinho rápido com busca, atalhos de teclado, observações por item e seleção de pagamento
-- **Cardápio** — CRUD de categorias e itens com loading states
-- **Relatórios** — Resumo por período, gráfico de barras, filtros (hoje/ontem/semana/mês), detalhamento de vendas e exportação CSV
-- **Pagamentos** — Dinheiro, Crédito, Débito e PIX
-- **Tema claro/escuro** — Alternância com persistência em localStorage (sem FOUC)
-- **Proteção por senha** — Sessão com express-session, todas as páginas protegidas
-- **Layout responsivo** — 3 breakpoints (1024px, 768px, 480px), carrinho flutuante no mobile
-- **Cancelamento de venda** — Última venda com confirmação detalhada
+**UpCaixa** is a point-of-sale system for restaurants, designed to be fast and simple to use. Features an optimized cart (direct DOM manipulation, no innerHTML rebuild), keyboard shortcuts, password protection, and a responsive layout that works from desktop to mobile.
 
 ---
 
-## 🏗️ Arquitetura
+## ✨ Features
+
+- **Checkout** — Fast cart with search, keyboard shortcuts, per-item notes, and payment selection
+- **Menu** — CRUD for categories and items with loading states
+- **Reports** — Period summary, bar chart, quick filters (today/yesterday/week/month), sale details, and CSV export
+- **Payments** — Cash, Credit, Debit, and PIX
+- **Dark/Light theme** — Toggle with localStorage persistence (no FOUC)
+- **Password protection** — Session-based with express-session, all pages protected
+- **Responsive layout** — 3 breakpoints (1024px, 768px, 480px), floating cart on mobile
+- **Sale cancellation** — Cancel last sale with detailed confirmation
+
+---
+
+## 🏗️ Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     Navegador (Cliente)                      │
-│  EJS + CSS + JavaScript Vanilla                              │
+│                      Browser (Client)                        │
+│  EJS + CSS + Vanilla JavaScript                              │
 │                                                              │
 │  /caixa  /cardapio  /relatorios  /login                      │
 └──────────────────────────────────────────────────────────────┘
                           │
                           ▼
 ┌──────────────────────────────────────────────────────────────┐
-│                     Railway (Servidor)                        │
+│                     Railway (Server)                          │
 │  Node.js 20 + Express 4 + express-session                     │
 │  Prisma ORM + EJS Template Engine                             │
 │                                                              │
 │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
-│  │  Vendas   │  │  Itens   │  │Categorias│  │  Autenticação│ │
+│  │  Sales    │  │  Items   │  │Categories│  │     Auth     │ │
 │  └────┬─────┘  └────┬─────┘  └────┬─────┘  └──────┬───────┘ │
 │       └──────────────┴─────────────┴────────────────┘         │
 │                           │                                   │
@@ -65,35 +65,35 @@ O **UpCaixa** é um sistema de frente de caixa para restaurantes, projetado para
 
 ---
 
-## 🛠️ Tecnologias
+## 🛠️ Tech Stack
 
 ### Backend
 
-| Tecnologia | Versão | Finalidade |
+| Technology | Version | Purpose |
 |---|---|---|
 | Node.js | 20+ | Runtime |
-| Express | 4 | Framework web |
+| Express | 4 | Web framework |
 | Prisma | 5 | ORM |
-| express-session | — | Sessão via cookie |
+| express-session | — | Cookie-based sessions |
 | EJS | 3 | Template engine |
 
-### Banco de Dados
+### Database
 
-| Tecnologia | Versão | Finalidade |
+| Technology | Version | Purpose |
 |---|---|---|
-| PostgreSQL | 16 | Banco de dados |
-| Supabase | — | Hospedagem gerenciada |
+| PostgreSQL | 16 | Database |
+| Supabase | — | Managed hosting |
 
 ---
 
-## 🚀 Começando
+## 🚀 Getting Started
 
-### Pré-requisitos
+### Prerequisites
 
 - Node.js 20+
-- PostgreSQL 16 (ou conta gratuita no [Supabase](https://supabase.com))
+- PostgreSQL 16 (or a free [Supabase](https://supabase.com) account)
 
-### Setup local
+### Local Setup
 
 ```bash
 git clone https://github.com/Kkrloz/UpCaixa.git
@@ -101,42 +101,42 @@ cd UpCaixa
 npm install
 ```
 
-Configure o arquivo `.env`:
+Create a `.env` file:
 
 ```env
-DATABASE_URL="postgresql://usuario:senha@host:6543/banco?pgbouncer=true"
-DIRECT_URL="postgresql://usuario:senha@host:5432/banco"
-SENHA_CAIXA=sua-senha-aqui
-SESSION_SECRET=uma-chave-secreta-forte
+DATABASE_URL="postgresql://user:password@host:6543/db?pgbouncer=true"
+DIRECT_URL="postgresql://user:password@host:5432/db"
+SENHA_CAIXA=your-password-here
+SESSION_SECRET=a-strong-secret-key
 PORT=3000
 ```
 
-Execute as migrações e inicie:
+Run migrations and start:
 
 ```bash
 npm run build
 npm run dev
 ```
 
-Acesse `http://localhost:3000` e faça login.
+Open `http://localhost:3000` and log in.
 
 ---
 
-## 🔐 Variáveis de Ambiente
+## 🔐 Environment Variables
 
-| Variável | Obrigatório | Descrição |
+| Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | URL de conexão poolada (porta 6543, com `?pgbouncer=true`) |
-| `DIRECT_URL` | ✅ | URL de conexão direta para migrações (porta 5432) |
-| `SENHA_CAIXA` | ✅ | Senha de acesso ao sistema |
-| `SESSION_SECRET` | ✅ | Chave secreta para assinar cookies de sessão |
-| `PORT` | ❌ | Porta do servidor (default: 3000) |
+| `DATABASE_URL` | ✅ | Pooled connection URL (port 6543, with `?pgbouncer=true`) |
+| `DIRECT_URL` | ✅ | Direct connection URL for migrations (port 5432) |
+| `SENHA_CAIXA` | ✅ | System login password |
+| `SESSION_SECRET` | ✅ | Secret key for signing session cookies |
+| `PORT` | ❌ | Server port (default: 3000) |
 
 ---
 
 ## 🌐 Deploy
 
-O deploy é feito no [Railway](https://railway.app) a partir do branch `master`. O `railway.json` define:
+Deployed on [Railway](https://railway.app) from the `master` branch. The `railway.json` defines:
 
 ```json
 {
@@ -149,21 +149,21 @@ O deploy é feito no [Railway](https://railway.app) a partir do branch `master`.
 }
 ```
 
-**Variáveis necessárias no Railway:**
+**Required Railway environment variables:**
 
-- `DATABASE_URL` — URL poolada do Supabase PostgreSQL
-- `DIRECT_URL` — URL direta do Supabase PostgreSQL
-- `SENHA_CAIXA` — Senha do sistema
-- `SESSION_SECRET` — Chave secreta da sessão
+- `DATABASE_URL` — Pooled Supabase PostgreSQL URL
+- `DIRECT_URL` — Direct Supabase PostgreSQL URL
+- `SENHA_CAIXA` — System password
+- `SESSION_SECRET` — Session secret key
 
 ---
 
-## 📄 Licença
+## 📄 License
 
-Distribuído sob a licença MIT.
+Distributed under the MIT License.
 
 ---
 
 <p align="center">
-  Feito por <a href="https://github.com/Kkrloz">Kkrloz</a>
+  Made by <a href="https://github.com/Kkrloz">Kkrloz</a>
 </p>
