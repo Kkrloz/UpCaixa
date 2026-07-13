@@ -8,7 +8,10 @@ router.get('/login', (req, res) => {
 
 router.post('/login', (req, res) => {
   const { senha, redirect } = req.body;
-  const senhaCorreta = process.env.SENHA_CAIXA || '2905';
+  const senhaCorreta = process.env.SENHA_CAIXA;
+  if (!senhaCorreta) {
+    return res.status(500).render('login', { erro: 'Erro de configuração do servidor', redirect: redirect || '/' });
+  }
 
   if (senha !== senhaCorreta) {
     return res.render('login', { erro: 'Senha incorreta', redirect: redirect || '/' });
