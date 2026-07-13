@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const session = require('express-session');
+const prisma = require('./db');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -17,6 +18,7 @@ app.use(session({
   cookie: { maxAge: 24 * 60 * 60 * 1000 }
 }));
 
+app.use('/api', require('./routes/ping'));
 app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/pages'));
 app.use('/api/itens', require('./routes/itens'));
@@ -30,4 +32,7 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`UpCaixa rodando em http://localhost:${PORT}`);
+  const ping = () => prisma.$queryRaw`SELECT 1`.catch(e => console.error('Ping DB error:', e.message));
+  setInterval(ping, 15 * 60 * 1000);
+  ping();
 });
