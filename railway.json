@@ -5,7 +5,7 @@
   },
   "deploy": {
     "startCommand": "prisma migrate deploy && node src/server.js",
-    "healthcheckPath": "/",
+    "healthcheckPath": "/login",
     "healthcheckTimeout": 30
   }
 }
