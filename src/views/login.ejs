@@ -1,39 +1,154 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UpCaixa - Login</title>
-  <link rel="icon" type="image/png" href="/restaurante.png">
-  <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/theme.js" defer></script>
-</head>
+<%- include('partials/head', { title: 'Entrar' }) %>
 <body class="login-body">
-  <div class="login-card">
-    <img src="/restaurante.png" alt="" class="login-logo">
-    <h1>UpCaixa</h1>
-    <p class="login-subtitle">Frente de Caixa</p>
+  <main class="login-shell">
+    <section class="login-brand" aria-label="Sobre o sistema">
+      <div class="login-brand-top">
+        <span class="login-emblem" aria-hidden="true">
+          <img src="/restaurante.png" alt="" width="34" height="34">
+        </span>
+        <div>
+          <p class="login-brand-kicker">Frente de caixa</p>
+          <h1 class="login-brand-name"><%= restaurante %></h1>
+        </div>
+      </div>
 
-    <% if (erro) { %>
-      <div class="login-erro"><%= erro %></div>
-    <% } %>
+      <p class="login-brand-frase">Tudo o que o seu restaurante precisa para vender e fechar o dia.</p>
 
-    <form method="POST" action="/login" class="login-form">
-      <input type="hidden" name="redirect" value="<%= redirect %>">
-      <input type="password" name="senha" class="login-input" placeholder="Digite a senha" autofocus>
-      <button type="submit" class="login-btn">Entrar</button>
-    </form>
+      <ul class="login-destaques">
+        <li>
+          <span class="login-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <span><strong>Frente de caixa rápida</strong><small>Venda em poucos toques, com observações por item.</small></span>
+        </li>
+        <li>
+          <span class="login-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <span><strong>Saídas do dia</strong><small>Registre compras e despesas para saber o resultado real.</small></span>
+        </li>
+        <li>
+          <span class="login-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+          </span>
+          <span><strong>Fechamento de caixa</strong><small>Faturamento, saídas e dinheiro esperado na gaveta.</small></span>
+        </li>
+      </ul>
 
-    <button id="themeToggle" class="theme-toggle login-theme-btn" onclick="toggleTheme()" aria-label="Alternar tema"></button>
-  </div>
+      <p class="login-brand-footer">UpCaixa · gestão para restaurantes</p>
+    </section>
+
+    <section class="login-panel" aria-label="Acesso ao sistema">
+      <div class="login-panel-top">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema" aria-pressed="false">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+      </div>
+
+      <div class="login-box">
+        <p class="login-kicker">Acesso restrito</p>
+        <h2 class="login-title">Entrar no caixa</h2>
+        <p class="login-sub">Digite a senha do restaurante para continuar.</p>
+
+        <div class="login-alert login-alert--erro" role="alert" aria-live="assertive" <%= erro ? '' : 'hidden' %>>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+          <span><%= erro || '' %></span>
+        </div>
+        <div class="login-alert login-alert--info" role="status" aria-live="polite" <%= info ? '' : 'hidden' %>>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span><%= info || '' %></span>
+        </div>
+
+        <form method="POST" action="/login" class="login-form" id="loginForm" novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" name="redirect" value="<%= redirect %>">
+
+          <div class="campo">
+            <label for="senha">Senha</label>
+            <div class="login-senha-wrap">
+              <span class="login-senha-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </span>
+              <input type="password" id="senha" name="senha" class="login-input" placeholder="Digite a senha" autocomplete="current-password" autofocus required aria-describedby="capsWarning">
+              <button type="button" class="login-senha-toggle" id="btnMostrarSenha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">
+                <svg class="icon-eye" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+              </button>
+            </div>
+            <p id="capsWarning" class="caps-warning" hidden>O Caps Lock está ativado.</p>
+          </div>
+
+          <label class="checkbox login-lembrar">
+            <input type="checkbox" name="lembrar" value="1" <%= lembrar ? 'checked' : '' %>>
+            <span>Lembrar de mim por 30 dias</span>
+          </label>
+
+          <button type="submit" class="btn btn-primary btn-block login-submit" id="btnEntrar">
+            <span class="spinner" aria-hidden="true" hidden></span>
+            <span id="btnEntrarLabel">Entrar</span>
+          </button>
+        </form>
+
+        <p class="login-rodape">Acesso exclusivo da equipe do restaurante.</p>
+      </div>
+    </section>
+  </main>
 
   <script>
-    document.querySelector('.login-form').addEventListener('submit', function(e) {
-      var btn = this.querySelector('.login-btn');
-      btn.disabled = true;
-      btn.textContent = 'Entrando...';
-    });
+    (function() {
+      var form = document.getElementById('loginForm');
+      var input = document.getElementById('senha');
+      var toggle = document.getElementById('btnMostrarSenha');
+      var caps = document.getElementById('capsWarning');
+      var btn = document.getElementById('btnEntrar');
+      var label = document.getElementById('btnEntrarLabel');
+      var spinner = btn.querySelector('.spinner');
+      var eye = toggle.querySelector('.icon-eye');
+      var eyeOff = toggle.querySelector('.icon-eye-off');
+
+      function atualizarCaps(ativo) {
+        if (!caps) return;
+        caps.hidden = !ativo;
+      }
+
+      function checarCaps(e) {
+        if (e && typeof e.getModifierState === 'function') {
+          atualizarCaps(e.getModifierState('CapsLock'));
+        }
+      }
+
+      input.addEventListener('keydown', checarCaps);
+      input.addEventListener('keyup', checarCaps);
+      input.addEventListener('blur', function() { atualizarCaps(false); });
+
+      toggle.addEventListener('click', function() {
+        var mostrar = input.type === 'password';
+        input.type = mostrar ? 'text' : 'password';
+        toggle.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+        toggle.setAttribute('aria-label', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+        toggle.setAttribute('title', mostrar ? 'Ocultar senha' : 'Mostrar senha');
+        eye.hidden = mostrar;
+        eyeOff.hidden = !mostrar;
+        input.focus();
+      });
+
+      form.addEventListener('submit', function(e) {
+        if (!input.value) {
+          e.preventDefault();
+          input.focus();
+          return;
+        }
+        if (btn.disabled) {
+          e.preventDefault();
+          return;
+        }
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        spinner.hidden = false;
+        label.textContent = 'Entrando...';
+      });
+    })();
   </script>
 </body>
 </html>

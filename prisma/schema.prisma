@@ -28,6 +28,8 @@ model Venda {
   formaPagamento String
   criadoEm       DateTime    @default(now())
   itens          VendaItem[]
+
+  @@index([criadoEm])
 }
 
 model VendaItem {
@@ -39,4 +41,17 @@ model VendaItem {
   qtd        Int       @default(1)
   observacao String?
   venda      Venda     @relation(fields: [vendaId], references: [id])
+}
+
+model Saida {
+  id             Int      @id @default(autoincrement())
+  descricao      String
+  categoria      String
+  valor          Decimal  @db.Decimal(10, 2)
+  data           DateTime @db.Date
+  formaPagamento String   @default("Dinheiro")
+  observacao     String?
+  criadoEm       DateTime @default(now())
+
+  @@index([data])
 }

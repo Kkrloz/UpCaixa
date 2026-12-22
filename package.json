@@ -2,18 +2,21 @@
   "name": "upcaixa",
   "version": "1.0.0",
   "description": "Frente de caixa para restaurante",
-  "main": "src/server.js",
+  "main": "src/app.js",
   "scripts": {
     "build": "prisma generate",
-    "start": "prisma migrate deploy && node src/server.js",
-    "dev": "node --watch src/server.js",
+    "vercel-build": "prisma generate && prisma migrate deploy",
+    "start": "prisma migrate deploy && node src/local.js",
+    "dev": "node --watch src/local.js",
+    "test": "node --test test/*.test.js",
     "postinstall": "prisma generate"
   },
   "dependencies": {
     "@prisma/client": "^5.0.0",
+    "cookie-session": "^2.1.0",
     "ejs": "^3.1.9",
     "express": "^4.18.2",
-    "express-session": "^1.19.0"
+    "luxon": "^3.5.0"
   },
   "devDependencies": {
     "prisma": "^5.0.0"
