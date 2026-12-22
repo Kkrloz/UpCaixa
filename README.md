@@ -1,169 +1,300 @@
 <div align="center">
-  <h1>🏪 UpCaixa</h1>
-  <p><strong>Point-of-sale system for restaurants — fast, responsive, with dark/light theme.</strong></p>
+  <h1>UpCaixa · Self Service Regional</h1>
+  <p><strong>Sistema web de frente de caixa para restaurantes: venda, cardápio, saídas do dia e fechamento de caixa.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 20">
     <img src="https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white" alt="Express 4">
     <img src="https://img.shields.io/badge/Prisma-5-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma 5">
-    <img src="https://img.shields.io/badge/PostgreSQL-16-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL 16">
-    <br>
+    <img src="https://img.shields.io/badge/PostgreSQL-Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase">
+    <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel">
     <img src="https://img.shields.io/badge/EJS-FFCA28?style=for-the-badge&logo=ejs&logoColor=black" alt="EJS">
-    <img src="https://img.shields.io/badge/Railway-0B0D0E?style=for-the-badge&logo=railway&logoColor=white" alt="Railway">
-    <img src="https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white" alt="Supabase">
   </p>
 </div>
 
 ---
 
-## 📋 About
+## Visão geral
 
-**UpCaixa** is a point-of-sale system for restaurants, designed to be fast and simple to use. Features an optimized cart (direct DOM manipulation, no innerHTML rebuild), keyboard shortcuts, password protection, and a responsive layout that works from desktop to mobile.
+O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Prisma) com banco PostgreSQL no Supabase. A interface usa o nome do restaurante configurado em `RESTAURANTE_NOME` (padrão **Self Service Regional**). O deploy é feito na **Vercel**; o Railway foi removido.
 
----
+### Funcionalidades
 
-## ✨ Features
-
-- **Checkout** — Fast cart with search, keyboard shortcuts, per-item notes, and payment selection
-- **Menu** — CRUD for categories and items with loading states
-- **Reports** — Period summary, bar chart, quick filters (today/yesterday/week/month), sale details, and CSV export
-- **Payments** — Cash, Credit, Debit, and PIX
-- **Dark/Light theme** — Toggle with localStorage persistence (no FOUC)
-- **Password protection** — Session-based with express-session, all pages protected
-- **Responsive layout** — 3 breakpoints (1024px, 768px, 480px), floating cart on mobile
-- **Sale cancellation** — Cancel last sale with detailed confirmation
+- **Login seguro** — senha única (`SENHA_CAIXA`), sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
+- **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido.
+- **Cardápio** — CRUD de categorias e itens com modal acessível.
+- **Saídas do dia** — registro de compras/despesas (descrição, valor, data, categoria, forma de pagamento, observação), edição, exclusão, filtro Hoje/Ontem/data e cards de resumo.
+- **Relatórios / fechamento de caixa** — fechamento do dia (faturamento, saídas, resultado, margem, ticket médio, vendas por forma, conferência de dinheiro, itens mais vendidos, saídas por categoria) e visão por período com evolução por dia; copiar resumo para WhatsApp, exportar CSV e imprimir.
+- **Fuso horário** — `TIMEZONE` (padrão `America/Fortaleza`) via `luxon`, corrigindo o bug de vendas da noite caírem no dia seguinte.
+- **Tema claro/escuro**, layout responsivo (360 px a 1440 px), acessibilidade e CSS de impressão.
 
 ---
 
-## 🏗️ Architecture
+## Stack
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Browser (Client)                        │
-│  EJS + CSS + Vanilla JavaScript                              │
-│                                                              │
-│  /caixa  /cardapio  /relatorios  /login                      │
-└──────────────────────────────────────────────────────────────┘
-                          │
-                          ▼
-┌──────────────────────────────────────────────────────────────┐
-│                     Railway (Server)                          │
-│  Node.js 20 + Express 4 + express-session                     │
-│  Prisma ORM + EJS Template Engine                             │
-│                                                              │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────────┐ │
-│  │  Sales    │  │  Items   │  │Categories│  │     Auth     │ │
-│  └────┬─────┘  └────┬─────┘  └────┬─────┘  └──────┬───────┘ │
-│       └──────────────┴─────────────┴────────────────┘         │
-│                           │                                   │
-│                    ┌──────┴──────┐                            │
-│                    │ PostgreSQL  │                            │
-│                    │ (Supabase)  │                            │
-│                    └─────────────┘                            │
-└──────────────────────────────────────────────────────────────┘
-```
+| Camada | Tecnologia |
+|---|---|
+| Runtime | Node.js 20+ |
+| Web | Express 4 + EJS 3 |
+| Banco | PostgreSQL (Supabase) + Prisma 5 |
+| Sessão | `cookie-session` (cookie assinado, stateless) |
+| Datas | `luxon` |
+| Frontend | EJS + CSS próprio + JS puro (`public/app.js`) |
+| Testes | `node:test` + `node:assert/strict` |
+| Deploy | Vercel |
 
 ---
 
-## 🛠️ Tech Stack
+## Setup local
 
-### Backend
-
-| Technology | Version | Purpose |
-|---|---|---|
-| Node.js | 20+ | Runtime |
-| Express | 4 | Web framework |
-| Prisma | 5 | ORM |
-| express-session | — | Cookie-based sessions |
-| EJS | 3 | Template engine |
-
-### Database
-
-| Technology | Version | Purpose |
-|---|---|---|
-| PostgreSQL | 16 | Database |
-| Supabase | — | Managed hosting |
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js 20+
-- PostgreSQL 16 (or a free [Supabase](https://supabase.com) account)
-
-### Local Setup
+Pré-requisitos: Node.js 20+ e um banco PostgreSQL (Supabase ou local).
 
 ```bash
 git clone https://github.com/Kkrloz/UpCaixa.git
 cd UpCaixa
 npm install
+cp .env.example .env
+# edite o .env com suas credenciais
 ```
 
-Create a `.env` file:
-
-```env
-DATABASE_URL="postgresql://user:password@host:6543/db?pgbouncer=true"
-DIRECT_URL="postgresql://user:password@host:5432/db"
-SENHA_CAIXA=your-password-here
-SESSION_SECRET=a-strong-secret-key
-PORT=3000
-```
-
-Run migrations and start:
+Crie as tabelas e rode em desenvolvimento:
 
 ```bash
-npm run build
-npm run dev
+npx prisma generate       # gera o Prisma Client (também roda no postinstall)
+npx prisma migrate deploy # aplica as migrations (usa DIRECT_URL)
+npm run dev               # http://localhost:3000
 ```
 
-Open `http://localhost:3000` and log in.
+> `npm start` executa `prisma migrate deploy` antes de subir o servidor (`src/local.js`), útil para rodar localmente de forma parecida com produção.
+
+### Rodar os testes
+
+```bash
+npm test
+```
+
+Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
 
 ---
 
-## 🔐 Environment Variables
+## Variáveis de ambiente
 
-| Variable | Required | Description |
+Copie `.env.example` para `.env` (nunca commite o `.env`).
+
+| Variável | Obrigatória | Descrição |
 |---|---|---|
-| `DATABASE_URL` | ✅ | Pooled connection URL (port 6543, with `?pgbouncer=true`) |
-| `DIRECT_URL` | ✅ | Direct connection URL for migrations (port 5432) |
-| `SENHA_CAIXA` | ✅ | System login password |
-| `SESSION_SECRET` | ✅ | Secret key for signing session cookies |
-| `PORT` | ❌ | Server port (default: 3000) |
+| `DATABASE_URL` | Sim | Conexão de runtime pelo **pooler do Supabase** em transaction mode (porta 6543, `?pgbouncer=true&connection_limit=1`). |
+| `DIRECT_URL` | Sim | Conexão do **pooler em session mode** / direta (porta 5432), usada por `prisma migrate deploy`. |
+| `SENHA_CAIXA` | Sim | Senha única de acesso ao sistema. |
+| `SESSION_SECRET` | Sim em produção | String aleatória longa (ex.: `openssl rand -hex 32`) para assinar o cookie de sessão. Em produção a aplicação falha cedo se estiver ausente. |
+| `RESTAURANTE_NOME` | Não | Nome exibido na interface. Padrão: `Self Service Regional`. |
+| `TIMEZONE` | Não | Fuso IANA usado nos limites do dia. Padrão: `America/Fortaleza`. |
+| `PORT` | Não | Porta do servidor local. Padrão: `3000`. |
+
+### Observações sobre o Supabase
+
+- Use as URLs do **pooler** (IPv4) exibidas no painel do Supabase (Connect → ORM/Prisma). O host tem o formato `aws-1-<região>.pooler.supabase.com`.
+- Runtime (`DATABASE_URL`): porta `6543` (`?pgbouncer=true`). Em serverless, adicione `&connection_limit=1`.
+- Migrations (`DIRECT_URL`): porta `5432` (session mode), pois o transaction pooler não suporta todos os comandos de DDL.
+- O `prisma/schema.prisma` já lê `DATABASE_URL` e `DIRECT_URL`.
 
 ---
 
-## 🌐 Deploy
+## Banco de dados e migrations
 
-Deployed on [Railway](https://railway.app) from the `master` branch. The `railway.json` defines:
+Migrations existentes em `prisma/migrations/`:
+
+- `20260630164239_init` — `Categoria`, `Item`, `Venda`, `VendaItem`.
+- `20260630174348_add_observacao` — coluna `observacao` em `VendaItem`.
+- `20261222180000_add_saidas_e_indices` — tabela `Saida` (índice em `data`) e índice em `Venda.criadoEm`.
+
+Aplicar manualmente:
+
+```bash
+npx prisma migrate deploy
+```
+
+Criar uma nova migration em desenvolvimento:
+
+```bash
+npx prisma migrate dev --name nome_da_migration
+```
+
+---
+
+## Deploy na Vercel
+
+O arquivo `vercel.json` configura:
 
 ```json
 {
-  "build": { "builder": "NIXPACKS" },
-  "deploy": {
-    "startCommand": "prisma migrate deploy && node src/server.js",
-    "healthcheckPath": "/login",
-    "healthcheckTimeout": 30
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run vercel-build",
+  "functions": {
+    "src/app.js": {
+      "includeFiles": "src/views/**"
+    }
   }
 }
 ```
 
-**Required Railway environment variables:**
+- `src/app.js` exporta o app Express (`module.exports = app`) e é detectado pela Vercel como entrypoint. `src/local.js` é usado apenas para rodar localmente (`app.listen`).
+- `npm run vercel-build` executa `prisma generate && prisma migrate deploy` (a migration usa `DIRECT_URL`).
+- `public/**` é servido pela CDN da Vercel; o `express.static` continua ativo para o ambiente local.
+- As views EJS são resolvidas com `process.cwd()` (não `__dirname`), e `src/views/**` é incluído no bundle da função via `includeFiles`.
 
-- `DATABASE_URL` — Pooled Supabase PostgreSQL URL
-- `DIRECT_URL` — Direct Supabase PostgreSQL URL
-- `SENHA_CAIXA` — System password
-- `SESSION_SECRET` — Session secret key
+### Variáveis na Vercel
+
+Cadastre em **Project Settings → Environment Variables** (produção, preview e development):
+
+- `DATABASE_URL` — pooler do Supabase na porta 6543 (`?pgbouncer=true&connection_limit=1`)
+- `DIRECT_URL` — pooler em session mode na porta 5432
+- `SENHA_CAIXA`
+- `SESSION_SECRET`
+- `RESTAURANTE_NOME` (opcional)
+- `TIMEZONE` (opcional)
+
+### Deploy via GitHub
+
+1. Envie o repositório para o GitHub (`git push origin master`).
+2. Na Vercel, clique em **Add New → Project** e importe o repositório `Kkrloz/UpCaixa`.
+3. Framework preset: **Other** (a Vercel detecta o Express em `src/app.js`).
+4. Configure as variáveis de ambiente acima.
+5. Deploy. A partir daí, cada push em `master` gera um deploy de produção.
+
+### Deploy via CLI
+
+```bash
+npx vercel@latest login          # autentique-se (interativo)
+npx vercel@latest link           # vincula o projeto (crie ou escolha o projeto)
+# cadastre as variáveis (ou faça pelo painel):
+npx vercel@latest env add DATABASE_URL production
+npx vercel@latest env add DIRECT_URL production
+npx vercel@latest env add SENHA_CAIXA production
+npx vercel@latest env add SESSION_SECRET production
+npx vercel@latest env add RESTAURANTE_NOME production
+npx vercel@latest env add TIMEZONE production
+
+npx vercel@latest          # deploy de preview
+npx vercel@latest --prod   # deploy de produção
+```
+
+Valide primeiro o preview antes de publicar em produção. Nunca commite `.env` nem segredos.
+
+### Fallback se o preset não detectar o Express
+
+Se o deploy subir mas as rotas retornarem 404 (preset não detectou `src/app.js`), use o fallback:
+
+1. Crie `api/index.js`:
+
+```js
+module.exports = require('../src/app');
+```
+
+2. Adicione um rewrite no `vercel.json`:
+
+```json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/api/index.js" }]
+}
+```
+
+> Não mantenha os dois entrypoints sem necessidade; use o fallback apenas se a detecção automática falhar.
+
+### O que mudou em relação ao Railway
+
+- `railway.json` foi removido.
+- O `setInterval` de ping no banco (a cada 15 min) foi removido, junto com `src/server.js`.
+- A sessão deixou de usar `express-session` em memória (`MemoryStore`) e passou a usar `cookie-session` (compatível com serverless).
 
 ---
 
-## 📄 License
+## Smoke test de integração
 
-Distributed under the MIT License.
+Com um banco de teste e o servidor local rodando:
+
+```bash
+# .env apontando para um banco de TESTE (nunca o de produção)
+npx prisma migrate deploy
+PORT=3100 npm run dev
+```
+
+Em outro terminal:
+
+```bash
+BASE_URL=http://127.0.0.1:3100 SENHA_CAIXA="sua-senha" node test/smoke.integration.js
+```
+
+O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com CSRF (403 sem token, 401 senha errada, 302 sucesso), CRUD de saída com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, páginas autenticadas, redirect seguro, logout via POST e rate limit.
+
+---
+
+## Estrutura principal
+
+```
+prisma/
+  schema.prisma                         Categoria, Item, Venda, VendaItem, Saida
+  migrations/                           migrations (inclui 20261222180000_add_saidas_e_indices)
+src/
+  app.js                                monta o Express e exporta o app (entrypoint Vercel)
+  local.js                              sobe o servidor local (app.listen)
+  db.js                                 PrismaClient singleton
+  lib/config.js                         restaurante, timezone, session secret
+  lib/datas.js                          datas/fuso com Luxon
+  lib/saidas.js                         validação/serialização/resumo de saídas
+  lib/relatorio.js                      agregações puras do relatório + formato legado
+  middleware/auth.js                    requireAuth, guard de API + CSRF, redirect seguro
+  routes/auth.js                        login/logout
+  routes/pages.js                       /, /cardapio, /saidas, /relatorios
+  routes/saidas.js                      GET/POST/PUT/DELETE /api/saidas
+  routes/relatorios.js                  GET /api/relatorios
+  routes/vendas.js                      vendas + /api/vendas/relatorio (legado)
+  routes/categorias.js, itens.js, ping.js
+  views/                                partials/head.ejs, partials/nav.ejs, login, caixa, cardapio, saidas, relatorios
+public/
+  app.js                                apiFetch (CSRF/401), moeda, escaparHtml, toast
+  theme.js                              tema claro/escuro (data-theme)
+  style.css                             design system, temas, responsivo, impressão
+test/
+  datas.test.js, relatorio.test.js, saidas.test.js
+  smoke.integration.js                  smoke test autenticado (opcional, requer banco)
+vercel.json
+.env.example
+```
+
+---
+
+## API (resumo)
+
+Todas as rotas `/api/*` exigem sessão (401 sem login) e CSRF em métodos não-GET (header `X-CSRF-Token` ou campo `_csrf`; 403 se inválido), exceto `GET /api/ping`, que é público e não consulta o banco.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/ping` | Público: `{ ok: true }`. |
+| GET | `/api/categorias` | Lista categorias. |
+| POST/PUT/DELETE | `/api/categorias[/:id]` | CRUD de categorias (excluir remove os itens da categoria). |
+| GET | `/api/itens` | Lista itens com categoria. |
+| POST/PUT/DELETE | `/api/itens[/:id]` | CRUD de itens. |
+| POST | `/api/vendas` | Cria venda (consolida itens repetidos, total calculado no servidor). |
+| GET | `/api/vendas/ultima` | Última venda. |
+| DELETE | `/api/vendas/:id` | Cancela venda em transação. |
+| GET | `/api/vendas/relatorio` | Relatório legado (sem datas = todas as vendas). |
+| GET | `/api/saidas?inicio&fim` | Lista saídas + total/quantidade/porForma/porCategoria (padrão: hoje). |
+| POST | `/api/saidas` | Cria saída (201). |
+| PUT | `/api/saidas/:id` | Atualiza saída. |
+| DELETE | `/api/saidas/:id` | Exclui saída. |
+| GET | `/api/relatorios?inicio&fim` | Fechamento/relatório completo (resumo, formas, saídas, itens, por dia, vendas, saídas). |
+
+Contrato detalhado em `docs/PLANO.md` (seção 8).
+
+---
+
+## Licença
+
+Distribuído sob a licença MIT. Veja `LICENSE.md`.
 
 ---
 
 <p align="center">
-  Made by <a href="https://github.com/Kkrloz">Kkrloz</a>
+  Feito por <a href="https://github.com/Kkrloz">Kkrloz</a> · UpCaixa · gestão para restaurantes
 </p>
