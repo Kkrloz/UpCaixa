@@ -1,10 +1,28 @@
-<nav>
-  <a href="/" class="logo"><img src="/restaurante.png" alt="" style="height:24px;width:24px;vertical-align:middle;margin-right:6px">UpCaixa</a>
-  <div class="nav-links">
-    <a href="/" class="<%= active === 'caixa' ? 'active' : '' %>">Caixa</a>
-    <a href="/cardapio" class="<%= active === 'cardapio' ? 'active' : '' %>">Cardápio</a>
-    <a href="/relatorios" class="<%= active === 'relatorios' ? 'active' : '' %>">Relatórios</a>
-  </div>
-  <button id="themeToggle" class="theme-toggle" onclick="toggleTheme()" aria-label="Alternar tema"></button>
-  <a href="/logout" class="logout-btn">Sair</a>
-</nav>
+<header class="topbar">
+  <nav class="topbar-inner" aria-label="Navegação principal">
+    <a href="/" class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="/restaurante.png" alt="" width="22" height="22">
+      </span>
+      <span class="brand-name"><%= restaurante %></span>
+    </a>
+
+    <div class="nav-links" role="list">
+      <a href="/" class="<%= active === 'caixa' ? 'active' : '' %>" <%= active === 'caixa' ? 'aria-current="page"' : '' %>>Caixa</a>
+      <a href="/cardapio" class="<%= active === 'cardapio' ? 'active' : '' %>" <%= active === 'cardapio' ? 'aria-current="page"' : '' %>>Cardápio</a>
+      <a href="/saidas" class="<%= active === 'saidas' ? 'active' : '' %>" <%= active === 'saidas' ? 'aria-current="page"' : '' %>>Saídas</a>
+      <a href="/relatorios" class="<%= active === 'relatorios' ? 'active' : '' %>" <%= active === 'relatorios' ? 'aria-current="page"' : '' %>>Relatórios</a>
+    </div>
+
+    <div class="nav-actions">
+      <button id="themeToggle" class="theme-toggle" type="button" aria-label="Alternar tema" title="Alternar tema" aria-pressed="false">
+        <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      </button>
+      <form method="POST" action="/logout" class="logout-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="logout-btn" aria-label="Sair do sistema">Sair</button>
+      </form>
+    </div>
+  </nav>
+</header>

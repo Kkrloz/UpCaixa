@@ -1,285 +1,869 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UpCaixa - Relatórios</title>
-  <link rel="icon" type="image/png" href="/restaurante.png">
-  <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/theme.js" defer></script>
-</head>
+<%- include('partials/head', { title: 'Relatórios' }) %>
 <body>
   <%- include('partials/nav', { active: 'relatorios' }) %>
 
-  <div class="container">
-    <h1>Relatórios</h1>
+  <main class="relatorios-page" id="relatoriosApp"
+    data-hoje="<%= hoje %>"
+    data-ontem="<%= ontem %>"
+    data-sete-inicio="<%= seteInicio %>"
+    data-mes-inicio="<%= mesInicio %>"
+    data-inicio="<%= inicioInicial %>"
+    data-fim="<%= fimInicial %>">
 
-    <!-- Quick filters -->
-    <div class="filtros-rapidos">
-      <button class="filtro-btn active" data-periodo="hoje">Hoje</button>
-      <button class="filtro-btn" data-periodo="ontem">Ontem</button>
-      <button class="filtro-btn" data-periodo="mes">Este mês</button>
-      <button class="filtro-btn" data-periodo="custom">Personalizar</button>
-    </div>
+    <header class="pagina-header no-print">
+      <div>
+        <h1>Relatórios</h1>
+        <p class="muted">Fechamento de caixa e visão por período.</p>
+      </div>
+      <div class="rel-acoes" role="group" aria-label="Ações do relatório">
+        <button type="button" class="btn btn-secondary" id="btnCopiar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          Copiar resumo
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnCsv">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Exportar CSV
+        </button>
+        <button type="button" class="btn btn-secondary" id="btnImprimir">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+          Imprimir
+        </button>
+      </div>
+    </header>
 
-    <div class="filtro-custom" id="filtroCustom" style="display:none">
-      <form id="filtroForm" class="form-inline">
-        <label>De: <input type="date" id="dataInicio" required></label>
-        <label>Até: <input type="date" id="dataFim" required></label>
-        <button type="submit">Filtrar</button>
+    <section class="card rel-filtros no-print" aria-label="Filtros de período">
+      <div class="filtros-rapidos" role="group" aria-label="Período">
+        <button type="button" class="filtro-btn" data-periodo="hoje">Hoje</button>
+        <button type="button" class="filtro-btn" data-periodo="ontem">Ontem</button>
+        <button type="button" class="filtro-btn" data-periodo="7dias">7 dias</button>
+        <button type="button" class="filtro-btn" data-periodo="mes">Este mês</button>
+        <button type="button" class="filtro-btn" data-periodo="custom" aria-expanded="false" aria-controls="filtroCustom">Personalizado</button>
+      </div>
+      <form id="filtroCustom" class="filtro-custom" hidden>
+        <div class="filtro-campos">
+          <div class="campo-inline">
+            <label for="dataInicio">De</label>
+            <input type="date" id="dataInicio" required>
+          </div>
+          <div class="campo-inline">
+            <label for="dataFim">Até</label>
+            <input type="date" id="dataFim" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Aplicar</button>
+        </div>
+        <p class="muted small">Intervalo máximo de 366 dias.</p>
       </form>
-    </div>
+    </section>
 
-    <!-- Summary cards -->
-    <div class="summary-cards" id="summaryCards" style="display:none">
-      <div class="summary-card">
-        <span class="summary-label">Total</span>
-        <span class="summary-value success" id="sumTotal">R$ 0,00</span>
-      </div>
-      <div class="summary-card">
-        <span class="summary-label">Vendas</span>
-        <span class="summary-value" id="sumVendas">0</span>
-      </div>
-      <div class="summary-card">
-        <span class="summary-label">Ticket Médio</span>
-        <span class="summary-value" id="sumTicket">R$ 0,00</span>
-      </div>
-      <div class="summary-card">
-        <span class="summary-label">Item Top</span>
-        <span class="summary-value accent" id="sumTopItem">—</span>
-      </div>
-    </div>
+    <div class="print-only print-cabecalho" id="printCabecalho" aria-hidden="true"></div>
 
-    <!-- Content -->
-    <div class="relatorio-content" id="relatorioContent">
-      <p class="empty-msg">Carregando...</p>
-    </div>
-  </div>
+    <div id="relatorioArea" aria-live="polite"></div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    var filtros = document.querySelectorAll('.filtro-btn');
-    var filtroCustom = document.getElementById('filtroCustom');
-    var dataInicio = document.getElementById('dataInicio');
-    var dataFim = document.getElementById('dataFim');
-    var relatorioContent = document.getElementById('relatorioContent');
-    var summaryCards = document.getElementById('summaryCards');
+    (function () {
+      'use strict';
 
-    function fmtDate(d) {
-      return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-    }
+      var app = document.getElementById('relatoriosApp');
+      var area = document.getElementById('relatorioArea');
+      var filtroCustom = document.getElementById('filtroCustom');
+      var dataInicio = document.getElementById('dataInicio');
+      var dataFim = document.getElementById('dataFim');
+      var printCabecalho = document.getElementById('printCabecalho');
+      var btnCopiar = document.getElementById('btnCopiar');
+      var btnCsv = document.getElementById('btnCsv');
+      var btnImprimir = document.getElementById('btnImprimir');
+      var filtros = Array.prototype.slice.call(document.querySelectorAll('.filtro-btn'));
 
-    function getPeriodo(periodo) {
-      var hoje = new Date();
-      var hojeStr = fmtDate(hoje);
-      switch (periodo) {
-        case 'hoje': return { inicio: hojeStr, fim: hojeStr };
-        case 'ontem': {
-          var ontem = new Date(hoje);
-          ontem.setDate(ontem.getDate() - 1);
-          var s = fmtDate(ontem);
-          return { inicio: s, fim: s };
-        }
-        case 'mes': {
-          var inicio = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-01';
-          return { inicio: inicio, fim: hojeStr };
-        }
-        default: return null;
+      var esc = function (v) { return window.upcaixa.escaparHtml(v); };
+      var moeda = function (v) { return window.upcaixa.moeda(v); };
+      var toast = function (m, t) { window.upcaixa.toast(m, t); };
+      var restauranteMeta = document.querySelector('meta[name="restaurante"]');
+      var RESTAURANTE = restauranteMeta ? restauranteMeta.getAttribute('content') || 'Self Service Regional' : 'Self Service Regional';
+
+      var DATAS = {
+        hoje: app.dataset.hoje,
+        ontem: app.dataset.ontem,
+        seteInicio: app.dataset.seteInicio,
+        mesInicio: app.dataset.mesInicio
+      };
+
+      var estado = {
+        inicio: app.dataset.inicio,
+        fim: app.dataset.fim,
+        dados: null,
+        carregando: false
+      };
+
+      /* ---------- Helpers de formatação ---------- */
+
+      function num2(n) {
+        return Number(n || 0).toFixed(2).replace('.', ',');
       }
-    }
 
-    filtros.forEach(function(btn) {
-      btn.addEventListener('click', function() {
-        filtros.forEach(function(b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        var p = btn.dataset.periodo;
-        if (p === 'custom') {
-          filtroCustom.style.display = '';
-          dataInicio.value = '';
-          dataFim.value = '';
+      function pct1(n) {
+        return Number(n || 0).toFixed(1).replace('.', ',') + '%';
+      }
+
+      function fmtDataBR(iso) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
+        var p = iso.split('-');
+        return p[2] + '/' + p[1] + '/' + p[0];
+      }
+
+      function dataLonga(iso) {
+        try {
+          var d = new Date(iso + 'T12:00:00Z');
+          var txt = new Intl.DateTimeFormat('pt-BR', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+          }).format(d);
+          return txt.charAt(0).toUpperCase() + txt.slice(1);
+        } catch (e) {
+          return fmtDataBR(iso);
+        }
+      }
+
+      function diasEntre(inicio, fim) {
+        var a = new Date(inicio + 'T12:00:00Z');
+        var b = new Date(fim + 'T12:00:00Z');
+        return Math.round((b - a) / 86400000) + 1;
+      }
+
+      function dataHoraLocal(iso, tz) {
+        try {
+          return new Intl.DateTimeFormat('pt-BR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', timeZone: tz || undefined
+          }).format(new Date(iso));
+        } catch (e) {
+          return new Date(iso).toLocaleString('pt-BR');
+        }
+      }
+
+      function dataHoraArquivo(iso) {
+        var d = new Date(iso);
+        function p(n) { return String(n).padStart(2, '0'); }
+        return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+
+      function classeForma(forma) {
+        switch (forma) {
+          case 'Dinheiro': return 'badge-dinheiro';
+          case 'Crédito': return 'badge-credito';
+          case 'Débito': return 'badge-debito';
+          case 'PIX': return 'badge-pix';
+          case 'Boleto': return 'badge-boleto';
+          default: return 'badge-outro';
+        }
+      }
+
+      function classeChart(forma) {
+        switch (forma) {
+          case 'Dinheiro': return 'chart-dinheiro';
+          case 'Crédito': return 'chart-credito';
+          case 'Débito': return 'chart-debito';
+          case 'PIX': return 'chart-pix';
+          default: return 'chart-outro';
+        }
+      }
+
+      function iniciais(texto) {
+        var t = String(texto || '?').trim();
+        return t ? t.slice(0, 2).toUpperCase() : '?';
+      }
+
+      function tituloRelatorio(d) {
+        return d.ehDiaUnico ? 'Fechamento do dia' : 'Relatório do período';
+      }
+
+      function subtituloRelatorio(d) {
+        if (d.ehDiaUnico) return dataLonga(d.inicio);
+        var n = diasEntre(d.inicio, d.fim);
+        return 'De ' + fmtDataBR(d.inicio) + ' a ' + fmtDataBR(d.fim) + ' · ' + n + (n === 1 ? ' dia' : ' dias');
+      }
+
+      /* ---------- Skeleton / estados ---------- */
+
+      function renderSkeleton() {
+        area.innerHTML =
+          '<div class="relatorio-doc skeleton-doc" aria-hidden="true">' +
+            '<div class="skeleton skeleton-titulo"></div>' +
+            '<div class="skeleton skeleton-sub"></div>' +
+            '<div class="cards-grid">' +
+              '<div class="skeleton skeleton-card"></div>' +
+              '<div class="skeleton skeleton-card"></div>' +
+              '<div class="skeleton skeleton-card"></div>' +
+              '<div class="skeleton skeleton-card"></div>' +
+            '</div>' +
+            '<div class="rel-grid">' +
+              '<div class="skeleton skeleton-bloco"></div>' +
+              '<div class="skeleton skeleton-bloco"></div>' +
+              '<div class="skeleton skeleton-bloco"></div>' +
+              '<div class="skeleton skeleton-bloco"></div>' +
+            '</div>' +
+          '</div>' +
+          '<p class="sr-only" role="status">Carregando relatório...</p>';
+      }
+
+      function renderErro(msg) {
+        area.innerHTML =
+          '<div class="relatorio-doc">' +
+            '<div class="error-state" role="alert">' +
+              '<div class="empty-icon" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>' +
+              '</div>' +
+              '<h3>Não foi possível carregar o relatório</h3>' +
+              '<p class="muted">' + esc(msg || 'Verifique sua conexão e tente novamente.') + '</p>' +
+              '<button type="button" class="btn btn-primary" data-acao="recarregar">Tentar novamente</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      /* ---------- Renderização do relatório ---------- */
+
+      function renderHero(d, vazio) {
+        var badges = [];
+        if (d.ehDiaUnico) {
+          badges.push('<span class="badge badge-neutro">Dia único</span>');
+        } else {
+          var n = diasEntre(d.inicio, d.fim);
+          badges.push('<span class="badge badge-neutro">' + n + ' dias</span>');
+        }
+        if (vazio) {
+          badges.push('<span class="badge badge-neutro">Sem movimentação</span>');
+        } else if (d.resumo.resultado > 0) {
+          badges.push('<span class="badge badge-positivo">Resultado positivo</span>');
+        } else if (d.resumo.resultado < 0) {
+          badges.push('<span class="badge badge-negativo">Resultado negativo</span>');
+        }
+        return '<header class="rel-hero">' +
+          '<div>' +
+            '<p class="rel-kicker">' + esc(RESTAURANTE) + '</p>' +
+            '<h2 class="rel-titulo">' + esc(tituloRelatorio(d)) + '</h2>' +
+            '<p class="rel-sub">' + esc(subtituloRelatorio(d)) + '</p>' +
+          '</div>' +
+          '<div class="rel-badges">' + badges.join('') + '</div>' +
+        '</header>';
+      }
+
+      function renderCards(d) {
+        var r = d.resumo;
+        var classeResultado = r.resultado < 0 ? ' stat-valor--neg' : ' stat-valor--pos';
+        return '<section class="cards-grid" aria-label="Resumo">' +
+          '<div class="stat-card stat-card--faturamento">' +
+            '<span class="stat-label">Faturamento</span>' +
+            '<strong class="stat-valor">' + moeda(r.faturamento) + '</strong>' +
+            '<span class="stat-rodape">' + r.quantidadeVendas + (r.quantidadeVendas === 1 ? ' venda' : ' vendas') + '</span>' +
+          '</div>' +
+          '<div class="stat-card stat-card--saidas">' +
+            '<span class="stat-label">Saídas</span>' +
+            '<strong class="stat-valor">' + moeda(r.saidas) + '</strong>' +
+            '<span class="stat-rodape">' + r.quantidadeSaidas + (r.quantidadeSaidas === 1 ? ' lançamento' : ' lançamentos') + '</span>' +
+          '</div>' +
+          '<div class="stat-card stat-card--resultado">' +
+            '<span class="stat-label">' + (d.ehDiaUnico ? 'Resultado do dia' : 'Resultado do período') + '</span>' +
+            '<strong class="stat-valor' + classeResultado + '">' + moeda(r.resultado) + '</strong>' +
+            '<span class="stat-rodape">Margem de ' + pct1(r.margem) + '</span>' +
+          '</div>' +
+          '<div class="stat-card stat-card--vendas">' +
+            '<span class="stat-label">Vendas</span>' +
+            '<strong class="stat-valor">' + r.quantidadeVendas + '</strong>' +
+            '<span class="stat-rodape">Ticket médio de ' + moeda(r.ticketMedio) + '</span>' +
+          '</div>' +
+        '</section>';
+      }
+
+      function renderPorForma(d) {
+        var rows = d.porForma.map(function (f) {
+          var largura = f.total > 0 ? Math.max(2, Math.min(100, f.percentual)) : 0;
+          return '<div class="chart-row" title="' + esc(f.forma + ': ' + f.quantidade + ' venda(s)') + '">' +
+            '<span class="chart-label">' + esc(f.forma) + '<small>' + f.quantidade + 'x</small></span>' +
+            '<div class="chart-bar-bg"><div class="chart-bar ' + classeChart(f.forma) + '" style="width:' + largura + '%"></div></div>' +
+            '<span class="chart-value">' + moeda(f.total) + '</span>' +
+            '<span class="chart-pct">' + pct1(f.percentual) + '</span>' +
+          '</div>';
+        }).join('');
+        return '<section class="rel-card" aria-labelledby="tituloFormas">' +
+          '<h3 id="tituloFormas">Vendas por forma de pagamento</h3>' +
+          '<div class="chart-lista">' + rows + '</div>' +
+        '</section>';
+      }
+
+      function renderConferencia(d) {
+        var r = d.resumo;
+        var neg = r.dinheiroEsperado < 0;
+        return '<section class="rel-card" aria-labelledby="tituloConferencia">' +
+          '<h3 id="tituloConferencia">Conferência de dinheiro</h3>' +
+          '<dl class="conferencia">' +
+            '<div class="conferencia-linha">' +
+              '<dt>Vendas em dinheiro</dt>' +
+              '<dd class="valor-pos">+ ' + moeda(r.dinheiroVendas) + '</dd>' +
+            '</div>' +
+            '<div class="conferencia-linha">' +
+              '<dt>Saídas pagas em dinheiro</dt>' +
+              '<dd class="valor-neg">− ' + moeda(r.saidasDinheiro) + '</dd>' +
+            '</div>' +
+            '<div class="conferencia-linha conferencia-total">' +
+              '<dt>Dinheiro esperado na gaveta</dt>' +
+              '<dd class="' + (neg ? 'valor-neg' : 'valor-pos') + '">' + moeda(r.dinheiroEsperado) + '</dd>' +
+            '</div>' +
+          '</dl>' +
+          '<p class="nota">Não inclui fundo de troco.</p>' +
+        '</section>';
+      }
+
+      function renderPorDia(d) {
+        var rows = d.porDia.map(function (dia) {
+          return '<tr>' +
+            '<td>' + esc(fmtDataBR(dia.data)) + '</td>' +
+            '<td class="num">' + moeda(dia.vendas) + '</td>' +
+            '<td class="num">' + moeda(dia.saidas) + '</td>' +
+            '<td class="num ' + (dia.resultado < 0 ? 'valor-neg' : '') + '">' + moeda(dia.resultado) + '</td>' +
+          '</tr>';
+        }).join('');
+        return '<section class="rel-card" aria-labelledby="tituloEvolucao">' +
+          '<h3 id="tituloEvolucao">Evolução por dia</h3>' +
+          '<div class="tabela-scroll">' +
+            '<table class="tabela-dias">' +
+              '<thead><tr><th>Data</th><th class="num">Vendas</th><th class="num">Saídas</th><th class="num">Resultado</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</section>';
+      }
+
+      function renderItens(d) {
+        var conteudo;
+        if (d.porItem.length === 0) {
+          conteudo = '<p class="empty-msg">Nenhum item vendido no período.</p>';
+        } else {
+          conteudo = '<ol class="lista-rolavel ranking">' + d.porItem.map(function (item, i) {
+            return '<li class="ranking-item">' +
+              '<span class="ranking-pos" aria-hidden="true">' + (i + 1) + '</span>' +
+              '<div class="ranking-info">' +
+                '<span class="ranking-nome">' + esc(item.nome) + '</span>' +
+                '<span class="ranking-meta">' + item.quantidade + ' un.</span>' +
+              '</div>' +
+              '<div class="ranking-valores">' +
+                '<strong>' + moeda(item.total) + '</strong>' +
+                '<span>' + pct1(item.percentual) + '</span>' +
+              '</div>' +
+            '</li>';
+          }).join('') + '</ol>';
+        }
+        return '<section class="rel-card" aria-labelledby="tituloItens">' +
+          '<h3 id="tituloItens">Itens mais vendidos</h3>' +
+          conteudo +
+        '</section>';
+      }
+
+      function renderSaidasCategoria(d) {
+        var conteudo;
+        if (d.saidasPorCategoria.length === 0) {
+          conteudo = '<p class="empty-msg">Nenhuma saída registrada no período.</p>';
+        } else {
+          conteudo = '<div class="chart-lista">' + d.saidasPorCategoria.map(function (c) {
+            var largura = c.total > 0 ? Math.max(2, Math.min(100, c.percentual)) : 0;
+            return '<div class="chart-row" title="' + esc(c.categoria + ': ' + c.quantidade + ' lançamento(s)') + '">' +
+              '<span class="chart-label">' + esc(c.categoria) + '<small>' + c.quantidade + 'x</small></span>' +
+              '<div class="chart-bar-bg"><div class="chart-bar chart-saida" style="width:' + largura + '%"></div></div>' +
+              '<span class="chart-value">' + moeda(c.total) + '</span>' +
+              '<span class="chart-pct">' + pct1(c.percentual) + '</span>' +
+            '</div>';
+          }).join('') + '</div>';
+        }
+        return '<section class="rel-card" aria-labelledby="tituloSaidasCat">' +
+          '<h3 id="tituloSaidasCat">Saídas por categoria</h3>' +
+          conteudo +
+        '</section>';
+      }
+
+      function renderSaidasLista(d) {
+        var total = d.resumo.saidas;
+        var qtd = d.resumo.quantidadeSaidas;
+        var linkNova = d.ehDiaUnico ? '/saidas?data=' + encodeURIComponent(d.inicio) : '/saidas';
+        var corpo;
+        if (d.saidas.length === 0) {
+          corpo = '<p class="empty-msg">Nenhuma saída registrada no período.</p>';
+        } else {
+          corpo = '<ul class="saidas-itens">' + d.saidas.map(function (s) {
+            return '<li class="saida-item saida-item--estatico">' +
+              '<span class="saida-icone" aria-hidden="true">' + esc(iniciais(s.categoria)) + '</span>' +
+              '<div class="saida-info">' +
+                '<p class="saida-desc">' + esc(s.descricao) + '</p>' +
+                '<div class="saida-meta">' +
+                  '<span class="chip chip-cat">' + esc(s.categoria) + '</span>' +
+                  '<span class="chip ' + classeForma(s.formaPagamento) + '">' + esc(s.formaPagamento) + '</span>' +
+                  '<span class="saida-data">' + esc(s.dataFormatada || fmtDataBR(s.data)) + '</span>' +
+                '</div>' +
+                (s.observacao ? '<p class="saida-obs">' + esc(s.observacao) + '</p>' : '') +
+              '</div>' +
+              '<div class="saida-lado">' +
+                '<strong class="saida-valor">' + moeda(s.valor) + '</strong>' +
+              '</div>' +
+            '</li>';
+          }).join('') + '</ul>';
+        }
+        return '<section class="rel-card rel-full" aria-labelledby="tituloSaidasLista">' +
+          '<div class="secao-head">' +
+            '<h3 id="tituloSaidasLista">Saídas do período</h3>' +
+            '<div class="secao-head-info">' +
+              '<span class="muted small">' + qtd + (qtd === 1 ? ' lançamento' : ' lançamentos') + ' · ' + moeda(total) + '</span>' +
+              '<a href="' + linkNova + '" class="btn btn-secondary btn-sm no-print">Nova saída</a>' +
+            '</div>' +
+          '</div>' +
+          corpo +
+        '</section>';
+      }
+
+      function renderVendasLista(d) {
+        var total = d.resumo.faturamento;
+        var qtd = d.resumo.quantidadeVendas;
+        var corpo;
+        if (d.vendas.length === 0) {
+          corpo = '<p class="empty-msg">Nenhuma venda registrada no período.</p>';
+        } else {
+          corpo = '<div class="vendas-lista">' + d.vendas.map(function (v) {
+            var resumoItens = v.itens.map(function (i) { return i.itemNome + ' x' + i.qtd; }).join(', ');
+            var quando = d.ehDiaUnico ? v.horaLocal : v.criadoEmFormatado;
+            var itensHtml = v.itens.map(function (i) {
+              return '<div class="venda-produto">' +
+                '<span class="vp-nome">' + esc(i.itemNome) +
+                  (i.observacao ? '<small class="vp-obs">Obs.: ' + esc(i.observacao) + '</small>' : '') +
+                '</span>' +
+                '<span class="vp-qtd">x' + i.qtd + '</span>' +
+                '<span class="vp-unit">' + moeda(i.itemPreco) + '</span>' +
+                '<span class="vp-subtotal">' + moeda(i.subtotal) + '</span>' +
+              '</div>';
+            }).join('');
+            return '<div class="venda-row">' +
+              '<button type="button" class="venda-header venda-toggle" aria-expanded="false" aria-controls="venda-body-' + v.id + '">' +
+                '<span class="venda-arrow" aria-hidden="true">▶</span>' +
+                '<span class="venda-data">' + esc(quando) + '</span>' +
+                '<span class="venda-produtos">' + esc(resumoItens) + '</span>' +
+                '<span class="venda-total">' + moeda(v.total) + '</span>' +
+                '<span class="venda-forma ' + classeForma(v.formaPagamento) + '">' + esc(v.formaPagamento) + '</span>' +
+              '</button>' +
+              '<div class="venda-body" id="venda-body-' + v.id + '" hidden>' +
+                itensHtml +
+                '<p class="venda-id">Venda #' + v.id + '</p>' +
+              '</div>' +
+            '</div>';
+          }).join('') + '</div>';
+        }
+        return '<section class="rel-card rel-full" aria-labelledby="tituloVendas">' +
+          '<div class="secao-head">' +
+            '<h3 id="tituloVendas">Vendas do período</h3>' +
+            '<span class="muted small">' + qtd + (qtd === 1 ? ' venda' : ' vendas') + ' · ' + moeda(total) + '</span>' +
+          '</div>' +
+          corpo +
+        '</section>';
+      }
+
+      function renderRelatorio(d) {
+        var r = d.resumo;
+        var vazio = r.quantidadeVendas === 0 && r.quantidadeSaidas === 0;
+
+        if (vazio) {
+          area.innerHTML =
+            '<article class="relatorio-doc">' +
+              renderHero(d, true) +
+              renderCards(d) +
+              '<div class="empty-state">' +
+                '<div class="empty-icon" aria-hidden="true">' +
+                  '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>' +
+                '</div>' +
+                '<h3>Sem movimentação neste período</h3>' +
+                '<p class="muted">Registre vendas no caixa ou lance as saídas do dia para ver o fechamento completo.</p>' +
+                '<div class="empty-acoes">' +
+                  '<a href="/" class="btn btn-primary">Ir para o caixa</a>' +
+                  '<a href="/saidas' + (d.ehDiaUnico ? '?data=' + encodeURIComponent(d.inicio) : '') + '" class="btn btn-secondary">Registrar saída</a>' +
+                '</div>' +
+              '</div>' +
+              '<footer class="rel-footer">Gerado por UpCaixa em ' + esc(dataHoraLocal(d.geradoEm, d.timezone)) + '</footer>' +
+            '</article>';
+        } else {
+          area.innerHTML =
+            '<article class="relatorio-doc">' +
+              renderHero(d, false) +
+              renderCards(d) +
+              '<div class="rel-grid">' +
+                renderPorForma(d) +
+                (d.ehDiaUnico ? renderConferencia(d) : renderPorDia(d)) +
+                renderItens(d) +
+                renderSaidasCategoria(d) +
+              '</div>' +
+              renderSaidasLista(d) +
+              renderVendasLista(d) +
+              '<footer class="rel-footer">Gerado por UpCaixa em ' + esc(dataHoraLocal(d.geradoEm, d.timezone)) + '</footer>' +
+            '</article>';
+        }
+
+        printCabecalho.textContent = RESTAURANTE + ' — ' + tituloRelatorio(d) + ' — ' +
+          (d.ehDiaUnico ? fmtDataBR(d.inicio) : 'de ' + fmtDataBR(d.inicio) + ' a ' + fmtDataBR(d.fim)) +
+          ' · Gerado em ' + dataHoraLocal(d.geradoEm, d.timezone);
+      }
+
+      /* ---------- Filtros e URL ---------- */
+
+      function parDoPeriodo(periodo) {
+        switch (periodo) {
+          case 'hoje': return { inicio: DATAS.hoje, fim: DATAS.hoje };
+          case 'ontem': return { inicio: DATAS.ontem, fim: DATAS.ontem };
+          case '7dias': return { inicio: DATAS.seteInicio, fim: DATAS.hoje };
+          case 'mes': return { inicio: DATAS.mesInicio, fim: DATAS.hoje };
+          default: return null;
+        }
+      }
+
+      function marcarFiltroAtivo() {
+        var algum = false;
+        filtros.forEach(function (btn) {
+          var p = btn.dataset.periodo;
+          if (p === 'custom') return;
+          var par = parDoPeriodo(p);
+          var ativo = par && par.inicio === estado.inicio && par.fim === estado.fim;
+          btn.classList.toggle('active', Boolean(ativo));
+          if (ativo) algum = true;
+        });
+        var custom = filtros.filter(function (b) { return b.dataset.periodo === 'custom'; })[0];
+        if (custom) custom.classList.toggle('active', !algum);
+      }
+
+      function atualizarUrl() {
+        try {
+          var url = new URL(window.location.href);
+          if (estado.inicio === estado.fim) {
+            url.searchParams.set('data', estado.inicio);
+            url.searchParams.delete('inicio');
+            url.searchParams.delete('fim');
+          } else {
+            url.searchParams.delete('data');
+            url.searchParams.set('inicio', estado.inicio);
+            url.searchParams.set('fim', estado.fim);
+          }
+          window.history.replaceState(null, '', url.pathname + url.search);
+        } catch (e) { /* ignora */ }
+      }
+
+      function carregar(inicio, fim) {
+        estado.inicio = inicio;
+        estado.fim = fim;
+        estado.dados = null;
+        estado.carregando = true;
+        marcarFiltroAtivo();
+        atualizarUrl();
+        dataInicio.value = inicio;
+        dataFim.value = fim;
+        printCabecalho.textContent = '';
+        renderSkeleton();
+
+        window.apiFetch('/api/relatorios?inicio=' + encodeURIComponent(inicio) + '&fim=' + encodeURIComponent(fim))
+          .then(function (res) {
+            return res.json().then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+          })
+          .then(function (r) {
+            estado.carregando = false;
+            if (!r.ok) {
+              renderErro((r.body && r.body.erro) || 'Não foi possível carregar o relatório.');
+              return;
+            }
+            estado.dados = r.body;
+            renderRelatorio(r.body);
+          })
+          .catch(function (err) {
+            estado.carregando = false;
+            if (err && err.status === 401) return;
+            renderErro('Erro de conexão. Verifique sua internet e tente novamente.');
+          });
+      }
+
+      filtros.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = btn.dataset.periodo;
+          if (p === 'custom') {
+            filtroCustom.hidden = false;
+            btn.setAttribute('aria-expanded', 'true');
+            dataInicio.value = estado.inicio;
+            dataFim.value = estado.fim;
+            marcarFiltroAtivo();
+            dataInicio.focus();
+            return;
+          }
+          filtroCustom.hidden = true;
+          var custom = filtros.filter(function (b) { return b.dataset.periodo === 'custom'; })[0];
+          if (custom) custom.setAttribute('aria-expanded', 'false');
+          var par = parDoPeriodo(p);
+          if (par) carregar(par.inicio, par.fim);
+        });
+      });
+
+      filtroCustom.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!dataInicio.value || !dataFim.value) {
+          toast('Informe as duas datas.', 'error');
+          return;
+        }
+        if (dataInicio.value > dataFim.value) {
+          toast('A data inicial deve ser anterior ou igual à final.', 'error');
           dataInicio.focus();
           return;
         }
-        filtroCustom.style.display = 'none';
-        var periodo = getPeriodo(p);
-        carregarRelatorio(periodo.inicio, periodo.fim);
+        filtroCustom.hidden = true;
+        var custom = filtros.filter(function (b) { return b.dataset.periodo === 'custom'; })[0];
+        if (custom) custom.setAttribute('aria-expanded', 'false');
+        carregar(dataInicio.value, dataFim.value);
       });
-    });
 
-    document.getElementById('filtroForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      if (!dataInicio.value || !dataFim.value) return;
-      carregarRelatorio(dataInicio.value, dataFim.value);
-    });
-
-    async function carregarRelatorio(inicio, fim) {
-      relatorioContent.innerHTML = '<p class="empty-msg">Carregando...</p>';
-      summaryCards.style.display = 'none';
-
-      var params = new URLSearchParams({ inicio: inicio, fim: fim });
-      var res = await fetch('/api/vendas/relatorio?' + params.toString());
-      if (!res.ok) {
-        relatorioContent.innerHTML = '<p class="error">Erro ao carregar relatório.</p>';
-        return;
-      }
-      var data = await res.json();
-      renderRelatorio(data);
-    }
-
-    function renderRelatorio(data) {
-      // Summary cards
-      document.getElementById('sumTotal').textContent = 'R$ ' + data.totalPeriodo.toFixed(2);
-      document.getElementById('sumVendas').textContent = data.totalVendas;
-      document.getElementById('sumTicket').textContent = 'R$ ' + data.ticketMedio.toFixed(2);
-      document.getElementById('sumTopItem').textContent = data.topItem || '—';
-      summaryCards.style.display = 'grid';
-
-      if (data.vendas.length === 0) {
-        relatorioContent.innerHTML = '<p class="empty-msg">Nenhuma venda encontrada no período.</p>';
-        return;
-      }
-
-      var html = '';
-
-      // Chart bars
-      html += '<div class="relatorio-secao">' +
-        '<h3>Vendas por forma de pagamento</h3>';
-      var cores = { Dinheiro: 'chart-dinheiro', Crédito: 'chart-credito', Débito: 'chart-debito', PIX: 'chart-pix' };
-      var formas = { Dinheiro: 0, Crédito: 0, Débito: 0, PIX: 0 };
-      for (var f in data.porForma) { formas[f] = data.porForma[f]; }
-      for (var f in formas) {
-        var v = formas[f];
-        if (v === 0) continue;
-        var pct = (v / data.totalPeriodo * 100).toFixed(1);
-        html += '<div class="chart-row">' +
-          '<span class="chart-label">' + f + '</span>' +
-          '<div class="chart-bar-bg"><div class="chart-bar ' + cores[f] + '" style="width:' + pct + '%"></div></div>' +
-          '<span class="chart-value">R$ ' + v.toFixed(2) + '</span>' +
-          '<span class="chart-pct">' + pct + '%</span>' +
-        '</div>';
-      }
-      html += '</div>';
-
-      // Items sold
-      html += '<div class="relatorio-secao">' +
-        '<h3>Itens mais vendidos</h3>' +
-        '<table><thead><tr><th>Item</th><th>Qtd</th><th>Total</th><th>%</th></tr></thead><tbody>';
-      data.porItem.forEach(function(item) {
-        var pct = (item.total / data.totalPeriodo * 100).toFixed(1);
-        html += '<tr><td>' + item.nome + '</td><td>' + item.qtd + '</td><td>R$ ' + item.total.toFixed(2) + '</td><td>' + pct + '%</td></tr>';
+      // Delegação: retry e expansão das vendas
+      area.addEventListener('click', function (e) {
+        var retry = e.target.closest('[data-acao="recarregar"]');
+        if (retry) {
+          carregar(estado.inicio, estado.fim);
+          return;
+        }
+        var toggle = e.target.closest('.venda-toggle');
+        if (!toggle) return;
+        var bodyId = toggle.getAttribute('aria-controls');
+        var body = bodyId ? document.getElementById(bodyId) : null;
+        var expandido = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', expandido ? 'false' : 'true');
+        toggle.classList.toggle('expanded', !expandido);
+        if (body) body.hidden = expandido;
       });
-      html += '</tbody></table></div>';
 
-      // Sales list
-      html += '<div class="relatorio-secao">' +
-        '<h3>Últimas vendas <button class="btn-copy" onclick="copiarResumo()">📋 Copiar resumo</button> <button class="btn-export" onclick="exportarPlanilha()">📄 Exportar planilha</button></h3>';
+      /* ---------- Copiar resumo (WhatsApp) ---------- */
 
-      data.vendas.forEach(function(v, i) {
-        var dataHora = new Date(v.criadoEm).toLocaleString('pt-BR');
-        var produtosResumo = v.itens.map(function(i) { return i.itemNome + ' x' + i.qtd; }).join(', ');
-        var formaClass = 'badge-' + v.formaPagamento.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        var badgeClass = formaClass === 'badge-credito' ? 'badge-credito' :
-                         formaClass === 'badge-debito' ? 'badge-debito' :
-                         formaClass === 'badge-pix' ? 'badge-pix' : 'badge-dinheiro';
-
-        html += '<div class="venda-row">' +
-          '<div class="venda-header" onclick="toggleVenda(this)">' +
-            '<span class="venda-arrow">▶</span>' +
-            '<span class="venda-data">' + dataHora + '</span>' +
-            '<span class="venda-produtos">' + produtosResumo + '</span>' +
-            '<span class="venda-total">R$ ' + Number(v.total).toFixed(2) + '</span>' +
-            '<span class="venda-forma ' + badgeClass + '">' + v.formaPagamento + '</span>' +
-          '</div>' +
-          '<div class="venda-body">';
-
-        v.itens.forEach(function(pi) {
-          var subtotal = Number(pi.itemPreco) * pi.qtd;
-          html += '<div class="venda-produto">' +
-            '<span class="vp-nome">▸ ' + pi.itemNome + '</span>' +
-            '<span class="vp-qtd">x' + pi.qtd + '</span>' +
-            '<span class="vp-unit">R$ ' + Number(pi.itemPreco).toFixed(2) + '</span>' +
-            '<span class="vp-subtotal">R$ ' + subtotal.toFixed(2) + '</span>' +
-          '</div>';
+      function textoResumo(d) {
+        var r = d.resumo;
+        var linhas = [];
+        linhas.push('*' + RESTAURANTE + '* — ' + tituloRelatorio(d));
+        linhas.push(subtituloRelatorio(d));
+        linhas.push('');
+        linhas.push('*Resumo*');
+        linhas.push('Faturamento: ' + moeda(r.faturamento));
+        linhas.push('Saídas: ' + moeda(r.saidas));
+        linhas.push('Resultado: ' + moeda(r.resultado) + ' (margem ' + pct1(r.margem) + ')');
+        linhas.push('Vendas: ' + r.quantidadeVendas + ' · ticket médio ' + moeda(r.ticketMedio));
+        linhas.push('');
+        linhas.push('*Vendas por forma de pagamento*');
+        d.porForma.forEach(function (f) {
+          linhas.push(f.forma + ': ' + moeda(f.total) + ' (' + pct1(f.percentual) + ') · ' + f.quantidade + 'x');
         });
 
-        html += '</div></div>';
-      });
+        if (d.ehDiaUnico) {
+          linhas.push('');
+          linhas.push('*Conferência de dinheiro*');
+          linhas.push('Vendas em dinheiro: ' + moeda(r.dinheiroVendas));
+          linhas.push('Saídas em dinheiro: ' + moeda(r.saidasDinheiro));
+          linhas.push('Dinheiro esperado na gaveta: ' + moeda(r.dinheiroEsperado));
+          linhas.push('(não inclui fundo de troco)');
+        }
 
-      html += '</div>';
-      relatorioContent.innerHTML = html;
-    }
+        if (d.porItem.length > 0) {
+          linhas.push('');
+          linhas.push('*Itens mais vendidos*');
+          d.porItem.slice(0, 5).forEach(function (item, i) {
+            linhas.push((i + 1) + '. ' + item.nome + ' — ' + item.quantidade + ' un. — ' + moeda(item.total) + ' (' + pct1(item.percentual) + ')');
+          });
+        }
 
-    window.toggleVenda = function(header) {
-      header.classList.toggle('expanded');
-    };
+        if (d.saidasPorCategoria.length > 0) {
+          linhas.push('');
+          linhas.push('*Saídas por categoria*');
+          d.saidasPorCategoria.forEach(function (c) {
+            linhas.push(c.categoria + ': ' + moeda(c.total) + ' (' + c.quantidade + 'x)');
+          });
+        }
 
-    window.copiarResumo = function() {
-      var cards = document.querySelectorAll('.summary-card');
-      var texto = '📊 *Resumo do período*\n\n';
-      cards.forEach(function(card) {
-        var label = card.querySelector('.summary-label').textContent;
-        var value = card.querySelector('.summary-value').textContent;
-        texto += label + ': ' + value + '\n';
-      });
-
-      // Add chart data
-      var chartRows = document.querySelectorAll('.chart-row');
-      if (chartRows.length > 0) {
-        texto += '\n*Vendas por forma:*\n';
-        chartRows.forEach(function(row) {
-          var label = row.querySelector('.chart-label').textContent;
-          var value = row.querySelector('.chart-value').textContent;
-          var pct = row.querySelector('.chart-pct').textContent;
-          texto += label + ': ' + value + ' (' + pct + ')\n';
-        });
+        linhas.push('');
+        linhas.push('Gerado por UpCaixa em ' + dataHoraLocal(d.geradoEm, d.timezone));
+        return linhas.join('\n');
       }
 
-      // Add top items
-      var itemRows = document.querySelectorAll('.relatorio-secao table tbody tr');
-      if (itemRows.length > 0) {
-        texto += '\n*Itens mais vendidos:*\n';
-        itemRows.forEach(function(row) {
-          var cols = row.querySelectorAll('td');
-          if (cols.length >= 3) {
-            texto += cols[0].textContent + ': ' + cols[1].textContent + ' - ' + cols[2].textContent + '\n';
+      function copiarFallback(texto) {
+        return new Promise(function (resolve, reject) {
+          var ta = document.createElement('textarea');
+          ta.value = texto;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-1000px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try {
+            var ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+            if (ok) resolve(); else reject(new Error('copy'));
+          } catch (e) {
+            document.body.removeChild(ta);
+            reject(e);
           }
         });
       }
 
-      navigator.clipboard.writeText(texto).then(function() {
-        var btn = document.querySelector('.btn-copy');
-        var orig = btn.textContent;
-        btn.textContent = '✅ Copiado!';
-        setTimeout(function() { btn.textContent = orig; }, 2000);
-      });
-    };
+      function copiarTexto(texto) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          // Se a permissão da área de transferência for negada, tenta o fallback.
+          return navigator.clipboard.writeText(texto).catch(function () {
+            return copiarFallback(texto);
+          });
+        }
+        return copiarFallback(texto);
+      }
 
-    window.exportarPlanilha = function() {
-      var csv = '\uFEFF';
-      csv += 'Item;Qtd;Total (R$);%\n';
-      var rows = document.querySelectorAll('.relatorio-secao table tbody tr');
-      rows.forEach(function(row) {
-        var cols = row.querySelectorAll('td');
-        if (cols.length >= 4) {
-          csv += cols[0].textContent + ';' + cols[1].textContent + ';' + cols[2].textContent.replace('R$ ', '').replace(',', '.') + ';' + cols[3].textContent + '\n';
+      function feedbackBotao(btn, texto) {
+        if (!btn.dataset.original) btn.dataset.original = btn.innerHTML;
+        btn.textContent = texto;
+        clearTimeout(btn._timeout);
+        btn._timeout = setTimeout(function () {
+          btn.innerHTML = btn.dataset.original;
+        }, 2000);
+      }
+
+      btnCopiar.addEventListener('click', function () {
+        if (!estado.dados) { toast('Aguarde o relatório carregar.', 'error'); return; }
+        copiarTexto(textoResumo(estado.dados))
+          .then(function () {
+            feedbackBotao(btnCopiar, 'Resumo copiado!');
+            toast('Resumo copiado para a área de transferência.', 'success');
+          })
+          .catch(function () {
+            toast('Não foi possível copiar. Selecione o texto manualmente.', 'error');
+          });
+      });
+
+      /* ---------- CSV ---------- */
+
+      function csvCampo(valor) {
+        var s = valor === null || valor === undefined ? '' : String(valor);
+        if (/[";\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
+      }
+
+      function csvLinha(cols) {
+        return cols.map(csvCampo).join(';');
+      }
+
+      function slug(texto) {
+        return String(texto || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'restaurante';
+      }
+
+      function gerarCsv(d) {
+        var r = d.resumo;
+        var linhas = [];
+        linhas.push(csvLinha(['Restaurante', RESTAURANTE]));
+        linhas.push(csvLinha(['Período', subtituloRelatorio(d)]));
+        linhas.push(csvLinha(['Gerado em', dataHoraLocal(d.geradoEm, d.timezone)]));
+        linhas.push('');
+        linhas.push('RESUMO');
+        linhas.push(csvLinha(['Indicador', 'Valor']));
+        linhas.push(csvLinha(['Faturamento', num2(r.faturamento)]));
+        linhas.push(csvLinha(['Saídas', num2(r.saidas)]));
+        linhas.push(csvLinha(['Resultado', num2(r.resultado)]));
+        linhas.push(csvLinha(['Margem (%)', Number(r.margem).toFixed(1).replace('.', ',')]));
+        linhas.push(csvLinha(['Quantidade de vendas', r.quantidadeVendas]));
+        linhas.push(csvLinha(['Ticket médio', num2(r.ticketMedio)]));
+        linhas.push(csvLinha(['Quantidade de saídas', r.quantidadeSaidas]));
+        linhas.push(csvLinha(['Vendas em dinheiro', num2(r.dinheiroVendas)]));
+        linhas.push(csvLinha(['Saídas em dinheiro', num2(r.saidasDinheiro)]));
+        linhas.push(csvLinha(['Dinheiro esperado na gaveta', num2(r.dinheiroEsperado)]));
+        linhas.push('');
+        linhas.push('VENDAS POR FORMA DE PAGAMENTO');
+        linhas.push(csvLinha(['Forma', 'Total', 'Quantidade', 'Percentual (%)']));
+        d.porForma.forEach(function (f) {
+          linhas.push(csvLinha([f.forma, num2(f.total), f.quantidade, Number(f.percentual).toFixed(1).replace('.', ',')]));
+        });
+
+        if (d.ehDiaUnico) {
+          linhas.push('');
+          linhas.push('CONFERÊNCIA DE DINHEIRO');
+          linhas.push(csvLinha(['Descrição', 'Valor']));
+          linhas.push(csvLinha(['Vendas em dinheiro', num2(r.dinheiroVendas)]));
+          linhas.push(csvLinha(['(-) Saídas pagas em dinheiro', num2(r.saidasDinheiro)]));
+          linhas.push(csvLinha(['Dinheiro esperado na gaveta', num2(r.dinheiroEsperado)]));
+          linhas.push(csvLinha(['Observação', 'Não inclui fundo de troco']));
+        }
+
+        linhas.push('');
+        linhas.push('ITENS MAIS VENDIDOS');
+        linhas.push(csvLinha(['Item', 'Quantidade', 'Total', 'Percentual (%)']));
+        d.porItem.forEach(function (item) {
+          linhas.push(csvLinha([item.nome, item.quantidade, num2(item.total), Number(item.percentual).toFixed(1).replace('.', ',')]));
+        });
+
+        linhas.push('');
+        linhas.push('SAÍDAS POR CATEGORIA');
+        linhas.push(csvLinha(['Categoria', 'Total', 'Quantidade', 'Percentual (%)']));
+        d.saidasPorCategoria.forEach(function (c) {
+          linhas.push(csvLinha([c.categoria, num2(c.total), c.quantidade, Number(c.percentual).toFixed(1).replace('.', ',')]));
+        });
+
+        linhas.push('');
+        linhas.push('SAÍDAS DETALHADAS');
+        linhas.push(csvLinha(['ID', 'Data', 'Descrição', 'Categoria', 'Forma de pagamento', 'Valor', 'Observação']));
+        d.saidas.forEach(function (s) {
+          linhas.push(csvLinha([s.id, s.dataFormatada || fmtDataBR(s.data), s.descricao, s.categoria, s.formaPagamento, num2(s.valor), s.observacao || '']));
+        });
+
+        linhas.push('');
+        linhas.push('VENDAS DETALHADAS');
+        linhas.push(csvLinha(['ID', 'Data', 'Hora', 'Forma de pagamento', 'Total', 'Itens']));
+        d.vendas.forEach(function (v) {
+          var itens = v.itens.map(function (i) {
+            return i.itemNome + ' x' + i.qtd + ' (' + num2(i.itemPreco) + ')' + (i.observacao ? ' [' + i.observacao + ']' : '');
+          }).join(' | ');
+          linhas.push(csvLinha([
+            v.id,
+            fmtDataBR(v.dataLocal),
+            v.horaLocal,
+            v.formaPagamento,
+            num2(v.total),
+            itens
+          ]));
+        });
+
+        return linhas.join('\r\n');
+      }
+
+      btnCsv.addEventListener('click', function () {
+        if (!estado.dados) { toast('Aguarde o relatório carregar.', 'error'); return; }
+        var d = estado.dados;
+        var csv = '\uFEFF' + gerarCsv(d);
+        var nome = d.ehDiaUnico
+          ? 'fechamento-' + slug(RESTAURANTE) + '-' + d.inicio + '.csv'
+          : 'fechamento-' + slug(RESTAURANTE) + '-' + d.inicio + '-a-' + d.fim + '.csv';
+        try {
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = nome;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+          feedbackBotao(btnCsv, 'CSV baixado!');
+          toast('Arquivo CSV gerado: ' + nome, 'success');
+        } catch (e) {
+          toast('Não foi possível gerar o CSV neste navegador.', 'error');
         }
       });
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      var link = document.createElement('a');
-      link.href = URL.createObjectURL(blob);
-      link.download = 'relatorio_upcaixa.csv';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(link.href);
-      var btn = document.querySelector('.btn-export');
-      var orig = btn.textContent;
-      btn.textContent = '✅ Baixado!';
-      setTimeout(function() { btn.textContent = orig; }, 2000);
-    };
 
-    // Auto-load today
-    document.querySelector('.filtro-btn.active').click();
+      btnImprimir.addEventListener('click', function () {
+        if (!estado.dados) { toast('Aguarde o relatório carregar.', 'error'); return; }
+        window.print();
+      });
+
+      // Carga inicial com deep link (?data= ou ?inicio=&fim=)
+      carregar(estado.inicio, estado.fim);
+    })();
   </script>
 </body>
 </html>

@@ -1,59 +1,61 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UpCaixa - Frente de Caixa</title>
-  <link rel="icon" type="image/png" href="/restaurante.png">
-  <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/theme.js" defer></script>
-</head>
+<%- include('partials/head', { title: 'Caixa' }) %>
 <body>
   <%- include('partials/nav', { active: 'caixa' }) %>
 
   <div class="caixa-layout">
     <div class="itens-panel">
-      <div class="categoria-tabs" id="categoriaTabs">
-        <% categorias.forEach((cat, idx) => { %>
-          <button class="categoria-tab <%= idx === 0 ? 'active' : '' %>" data-target="<%= cat.id %>">
-            <%= cat.nome %>
-            <span class="tab-badge" id="badge<%= cat.id %>" style="display:none">0</span>
-          </button>
-        <% }) %>
-      </div>
-
-      <input type="text" class="search-input" id="searchInput" placeholder="Buscar item..." autocomplete="off">
-
-      <div class="itens-grid">
-        <% categorias.forEach((cat, idx) => { %>
-          <div class="categoria-items <%= idx === 0 ? 'active' : '' %>" data-categoria="<%= cat.id %>">
-            <% if (cat.itens.length === 0) { %>
-              <p class="empty-msg">Nenhum item nesta categoria.</p>
-            <% } else { %>
-              <% cat.itens.forEach(item => { %>
-                <button class="item-btn"
-                  data-id="<%= item.id %>"
-                  data-nome="<%= item.nome %>"
-                  data-preco="<%= item.preco %>"
-                  data-categoria="<%= item.categoriaId %>">
-                  <span class="item-qtd-badge" id="itemBadge<%= item.id %>" style="display:none">0</span>
-                  <span class="item-nome"><%= item.nome %></span>
-                  <span class="item-preco">R$ <%= Number(item.preco).toFixed(2) %></span>
-                </button>
-              <% }) %>
-            <% } %>
+      <% if (categorias.length === 0) { %>
+        <div class="empty-state empty-state--caixa">
+          <div class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
           </div>
-        <% }) %>
-      </div>
+          <h2>Cardápio vazio</h2>
+          <p class="muted">Cadastre categorias e itens para começar a vender.</p>
+          <a href="/cardapio" class="btn btn-primary">Ir para o cardápio</a>
+        </div>
+      <% } else { %>
+        <div class="categoria-tabs" id="categoriaTabs" role="tablist" aria-label="Categorias do cardápio">
+          <% categorias.forEach((cat, idx) => { %>
+            <button type="button" role="tab" class="categoria-tab <%= idx === 0 ? 'active' : '' %>" aria-selected="<%= idx === 0 ? 'true' : 'false' %>" data-target="<%= cat.id %>">
+              <%= cat.nome %>
+              <span class="tab-badge" id="badge<%= cat.id %>" style="display:none">0</span>
+            </button>
+          <% }) %>
+        </div>
+
+        <input type="text" class="search-input" id="searchInput" placeholder="Buscar item..." autocomplete="off" aria-label="Buscar item no cardápio">
+
+        <div class="itens-grid">
+          <% categorias.forEach((cat, idx) => { %>
+            <div class="categoria-items <%= idx === 0 ? 'active' : '' %>" data-categoria="<%= cat.id %>">
+              <% if (cat.itens.length === 0) { %>
+                <p class="empty-msg">Nenhum item nesta categoria. <a href="/cardapio">Cadastrar no cardápio</a></p>
+              <% } else { %>
+                <% cat.itens.forEach(item => { %>
+                  <button type="button" class="item-btn"
+                    data-id="<%= item.id %>"
+                    data-nome="<%= item.nome %>"
+                    data-preco="<%= item.preco %>"
+                    data-categoria="<%= item.categoriaId %>">
+                    <span class="item-qtd-badge" id="itemBadge<%= item.id %>" style="display:none">0</span>
+                    <span class="item-nome"><%= item.nome %></span>
+                    <span class="item-preco">R$ <%= Number(item.preco).toFixed(2).replace('.', ',') %></span>
+                  </button>
+                <% }) %>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
     </div>
 
-    <div class="carrinho-panel">
+    <div class="carrinho-panel" id="carrinhoPanel">
       <div class="carrinho-header">
         <h2>Carrinho</h2>
-        <div>
-          <button class="btn-cancel" id="btnCancelar" style="display:none">Cancelar</button>
-          <button class="btn-cancel-venda" id="btnCancelarVenda" style="display:none" disabled>Cancelar última</button>
+        <div class="carrinho-header-acoes">
+          <button type="button" class="btn-voltar-itens" id="btnVoltarItens">Voltar aos itens</button>
+          <button type="button" class="btn-cancel" id="btnCancelar" style="display:none">Cancelar</button>
+          <button type="button" class="btn-cancel-venda" id="btnCancelarVenda" style="display:none" disabled>Cancelar última</button>
         </div>
       </div>
       <div class="carrinho-itens" id="carrinhoItens">
@@ -66,351 +68,400 @@
       <div class="formas-pagamento">
         <h3>Forma de pagamento</h3>
         <div class="pagamento-botoes">
-          <button class="pagamento-btn" data-forma="Dinheiro">Dinheiro</button>
-          <button class="pagamento-btn" data-forma="Crédito">Crédito</button>
-          <button class="pagamento-btn" data-forma="Débito">Débito</button>
-          <button class="pagamento-btn" data-forma="PIX">PIX</button>
+          <button type="button" class="pagamento-btn" data-forma="Dinheiro">Dinheiro</button>
+          <button type="button" class="pagamento-btn" data-forma="Crédito">Crédito</button>
+          <button type="button" class="pagamento-btn" data-forma="Débito">Débito</button>
+          <button type="button" class="pagamento-btn" data-forma="PIX">PIX</button>
         </div>
       </div>
 
-      <button class="btn-finalizar" id="btnFinalizar" disabled>Finalizar Venda</button>
+      <button type="button" class="btn-finalizar" id="btnFinalizar" disabled>Finalizar Venda</button>
     </div>
-    <button class="cart-toggle-mobile" id="cartToggle">🛒 Ver carrinho</button>
+
+    <button type="button" class="cart-toggle-mobile" id="cartToggle" aria-controls="carrinhoPanel" aria-expanded="false">Ver carrinho</button>
   </div>
 
-  <div id="toast" class="toast"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
-    var cart = new Map();
-    var selectedPayment = null;
-    var cartContainer = document.getElementById('carrinhoItens');
-    var totalSpan = document.getElementById('totalValor');
-    var btnFinalizar = document.getElementById('btnFinalizar');
-    var btnCancelar = document.getElementById('btnCancelar');
-    var btnCancelarVenda = document.getElementById('btnCancelarVenda');
-    var emptyMsg = document.getElementById('emptyCartMsg');
-    var searchInput = document.getElementById('searchInput');
+    (function () {
+      'use strict';
 
-    // --- Category tabs ---
-    document.getElementById('categoriaTabs').addEventListener('click', function(e) {
-      var tab = e.target.closest('.categoria-tab');
-      if (!tab) return;
-      ativarAba(tab.dataset.target);
-    });
+      var esc = function (v) { return window.upcaixa.escaparHtml(v); };
+      var moeda = function (v) { return window.upcaixa.moeda(v); };
+      var cart = new Map();
+      var selectedPayment = null;
+      var cartContainer = document.getElementById('carrinhoItens');
+      var totalSpan = document.getElementById('totalValor');
+      var btnFinalizar = document.getElementById('btnFinalizar');
+      var btnCancelar = document.getElementById('btnCancelar');
+      var btnCancelarVenda = document.getElementById('btnCancelarVenda');
+      var emptyMsg = document.getElementById('emptyCartMsg');
+      var searchInput = document.getElementById('searchInput');
+      var carrinhoPanel = document.getElementById('carrinhoPanel');
+      var cartToggle = document.getElementById('cartToggle');
+      var btnVoltarItens = document.getElementById('btnVoltarItens');
+      var tabsEl = document.getElementById('categoriaTabs');
+      var itensGrid = document.querySelector('.itens-grid');
 
-    function ativarAba(catId) {
-      document.querySelectorAll('.categoria-tab').forEach(function(t) { t.classList.remove('active'); });
-      document.querySelectorAll('.categoria-items').forEach(function(g) { g.classList.remove('active'); });
-      document.querySelector('.categoria-tab[data-target="' + catId + '"]').classList.add('active');
-      document.querySelector('.categoria-items[data-categoria="' + catId + '"]').classList.add('active');
-    }
+      function showToast(msg, type) {
+        window.upcaixa.toast(msg, type);
+      }
 
-    // --- Search ---
-    searchInput.addEventListener('input', function() {
-      var q = this.value.toLowerCase().trim();
-      document.querySelectorAll('.item-btn').forEach(function(btn) {
-        var nome = btn.dataset.nome.toLowerCase();
-        btn.style.display = (!q || nome.indexOf(q) !== -1) ? '' : 'none';
+      // --- Category tabs ---
+      if (tabsEl) {
+        tabsEl.addEventListener('click', function (e) {
+          var tab = e.target.closest('.categoria-tab');
+          if (!tab) return;
+          ativarAba(tab.dataset.target);
+        });
+      }
+
+      function ativarAba(catId) {
+        document.querySelectorAll('.categoria-tab').forEach(function (t) {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        document.querySelectorAll('.categoria-items').forEach(function (g) { g.classList.remove('active'); });
+        var tab = document.querySelector('.categoria-tab[data-target="' + catId + '"]');
+        var grupo = document.querySelector('.categoria-items[data-categoria="' + catId + '"]');
+        if (tab) {
+          tab.classList.add('active');
+          tab.setAttribute('aria-selected', 'true');
+        }
+        if (grupo) grupo.classList.add('active');
+      }
+
+      // --- Search ---
+      if (searchInput) {
+        searchInput.addEventListener('input', function () {
+          var q = this.value.toLowerCase().trim();
+          document.querySelectorAll('.item-btn').forEach(function (btn) {
+            var nome = btn.dataset.nome.toLowerCase();
+            btn.style.display = (!q || nome.indexOf(q) !== -1) ? '' : 'none';
+          });
+          if (q) {
+            document.querySelectorAll('.categoria-items').forEach(function (g) { g.classList.add('active'); });
+          } else {
+            var activeTab = document.querySelector('.categoria-tab.active');
+            if (activeTab) ativarAba(activeTab.dataset.target);
+          }
+        });
+      }
+
+      // --- Item buttons ---
+      if (itensGrid) {
+        itensGrid.addEventListener('click', function (e) {
+          var btn = e.target.closest('.item-btn');
+          if (!btn) return;
+          var id = Number(btn.dataset.id);
+          var nome = btn.dataset.nome;
+          var preco = parseFloat(btn.dataset.preco);
+          var catId = Number(btn.dataset.categoria);
+
+          btn.classList.add('flash');
+          setTimeout(function () { btn.classList.remove('flash'); }, 400);
+
+          if (cart.has(id)) {
+            cart.get(id).qtd++;
+            updateItemQty(id);
+          } else {
+            addItemToCart(id, nome, preco, catId);
+          }
+        });
+      }
+
+      // --- Payment buttons ---
+      document.querySelector('.pagamento-botoes').addEventListener('click', function (e) {
+        var btn = e.target.closest('.pagamento-btn');
+        if (!btn) return;
+        document.querySelectorAll('.pagamento-btn').forEach(function (b) {
+          b.classList.remove('selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        selectedPayment = btn.dataset.forma;
+        btnFinalizar.disabled = !(cart.size > 0 && selectedPayment);
       });
-      if (q) {
-        document.querySelectorAll('.categoria-items').forEach(function(g) { g.classList.add('active'); });
-      } else {
-        var activeTab = document.querySelector('.categoria-tab.active');
-        if (activeTab) ativarAba(activeTab.dataset.target);
-      }
-    });
 
-    // --- Item buttons ---
-    document.querySelector('.itens-grid').addEventListener('click', function(e) {
-      var btn = e.target.closest('.item-btn');
-      if (!btn) return;
-      var id = Number(btn.dataset.id);
-      var nome = btn.dataset.nome;
-      var preco = parseFloat(btn.dataset.preco);
-      var catId = Number(btn.dataset.categoria);
-
-      btn.classList.add('flash');
-      setTimeout(function() { btn.classList.remove('flash'); }, 400);
-
-      if (cart.has(id)) {
-        var entry = cart.get(id);
-        entry.qtd++;
-        updateItemQty(id);
-      } else {
-        addItemToCart(id, nome, preco, catId);
-      }
-    });
-
-    // --- Payment buttons ---
-    document.querySelector('.pagamento-botoes').addEventListener('click', function(e) {
-      var btn = e.target.closest('.pagamento-btn');
-      if (!btn) return;
-      document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
-      btn.classList.add('selected');
-      selectedPayment = btn.dataset.forma;
-      btnFinalizar.disabled = cart.size === 0;
-    });
-
-    // --- Cart event delegation ---
-    cartContainer.addEventListener('click', function(e) {
-      var btn = e.target.closest('button');
-      if (!btn) return;
-      var el = btn.closest('.carrinho-item');
-      if (!el) return;
-      var id = Number(el.dataset.itemId);
-
-      if (btn.classList.contains('qtd-plus')) {
-        cart.get(id).qtd++;
-        updateItemQty(id);
-      } else if (btn.classList.contains('qtd-minus')) {
-        var entry = cart.get(id);
-        entry.qtd--;
-        if (entry.qtd <= 0) removeItem(id);
-        else updateItemQty(id);
-      } else if (btn.classList.contains('qtd-remove')) {
-        removeItem(id);
-      }
-    });
-
-    // --- Observação (blur/delegation) ---
-    cartContainer.addEventListener('blur', function(e) {
-      if (e.target.classList.contains('obs-input')) {
-        var el = e.target.closest('.carrinho-item');
+      // --- Cart event delegation ---
+      cartContainer.addEventListener('click', function (e) {
+        var btn = e.target.closest('button');
+        if (!btn) return;
+        var el = btn.closest('.carrinho-item');
         if (!el) return;
         var id = Number(el.dataset.itemId);
+
+        if (btn.classList.contains('qtd-plus')) {
+          cart.get(id).qtd++;
+          updateItemQty(id);
+        } else if (btn.classList.contains('qtd-minus')) {
+          var entry = cart.get(id);
+          entry.qtd--;
+          if (entry.qtd <= 0) removeItem(id);
+          else updateItemQty(id);
+        } else if (btn.classList.contains('qtd-remove')) {
+          removeItem(id);
+        }
+      });
+
+      // --- Observação (blur/delegation) ---
+      cartContainer.addEventListener('blur', function (e) {
+        if (e.target.classList.contains('obs-input')) {
+          var el = e.target.closest('.carrinho-item');
+          if (!el) return;
+          var id = Number(el.dataset.itemId);
+          var entry = cart.get(id);
+          if (entry) entry.obs = e.target.value;
+        }
+      }, true);
+
+      function addItemToCart(id, nome, preco, catId) {
+        var el = document.createElement('div');
+        el.className = 'carrinho-item';
+        el.dataset.itemId = id;
+        el.dataset.categoria = catId;
+        el.innerHTML =
+          '<div class="carrinho-item-info">' +
+            '<span class="ci-nome">' + esc(nome) + '</span>' +
+            '<span class="ci-subtotal">' + moeda(preco) + '</span>' +
+          '</div>' +
+          '<div class="carrinho-item-obs">' +
+            '<input class="obs-input" placeholder="Observação..." maxlength="100" aria-label="Observação para ' + esc(nome) + '">' +
+          '</div>' +
+          '<div class="carrinho-item-qtd">' +
+            '<button type="button" class="qtd-minus" aria-label="Diminuir quantidade de ' + esc(nome) + '">−</button>' +
+            '<span class="qtd-valor">1</span>' +
+            '<button type="button" class="qtd-plus" aria-label="Aumentar quantidade de ' + esc(nome) + '">+</button>' +
+            '<button type="button" class="qtd-remove" aria-label="Remover ' + esc(nome) + ' do carrinho">✕</button>' +
+          '</div>';
+
+        if (emptyMsg) emptyMsg.style.display = 'none';
+        cartContainer.appendChild(el);
+        cart.set(id, { nome: nome, preco: preco, qtd: 1, catId: catId, el: el, obs: '' });
+        updateTotal();
+        updateBadges();
+      }
+
+      function updateItemQty(id) {
         var entry = cart.get(id);
-        if (entry) entry.obs = e.target.value;
+        entry.el.querySelector('.qtd-valor').textContent = entry.qtd;
+        entry.el.querySelector('.ci-subtotal').textContent = moeda(entry.preco * entry.qtd);
+        updateTotal();
+        updateBadges();
       }
-    }, true);
 
-    function addItemToCart(id, nome, preco, catId) {
-      var el = document.createElement('div');
-      el.className = 'carrinho-item';
-      el.dataset.itemId = id;
-      el.dataset.categoria = catId;
-      el.innerHTML =
-        '<div class="carrinho-item-info">' +
-          '<span class="ci-nome">' + nome + '</span>' +
-          '<span class="ci-subtotal">R$ ' + preco.toFixed(2) + '</span>' +
-        '</div>' +
-        '<div class="carrinho-item-obs">' +
-          '<input class="obs-input" placeholder="Observação..." maxlength="100">' +
-        '</div>' +
-        '<div class="carrinho-item-qtd">' +
-          '<button class="qtd-minus">−</button>' +
-          '<span class="qtd-valor">1</span>' +
-          '<button class="qtd-plus">+</button>' +
-          '<button class="qtd-remove">✕</button>' +
-        '</div>';
-
-      if (emptyMsg) emptyMsg.style.display = 'none';
-      cartContainer.appendChild(el);
-      cart.set(id, { nome: nome, preco: preco, qtd: 1, catId: catId, el: el, obs: '' });
-      updateTotal();
-      updateBadges();
-    }
-
-    function updateItemQty(id) {
-      var entry = cart.get(id);
-      entry.el.querySelector('.qtd-valor').textContent = entry.qtd;
-      entry.el.querySelector('.ci-subtotal').textContent = 'R$ ' + (entry.preco * entry.qtd).toFixed(2);
-      updateTotal();
-      updateBadges();
-    }
-
-    function removeItem(id) {
-      var entry = cart.get(id);
-      entry.el.remove();
-      cart.delete(id);
-      updateTotal();
-      updateBadges();
-      if (cart.size === 0) {
+      function limparCarrinho() {
+        cart.forEach(function (entry) { entry.el.remove(); });
+        cart.clear();
         if (emptyMsg) emptyMsg.style.display = '';
-        btnFinalizar.disabled = true;
-        btnCancelar.style.display = 'none';
-        document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
+        document.querySelectorAll('.pagamento-btn').forEach(function (b) {
+          b.classList.remove('selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
         selectedPayment = null;
+        btnFinalizar.disabled = true;
+        updateTotal();
+        updateBadges();
       }
-    }
 
-    function updateTotal() {
-      var total = 0;
-      cart.forEach(function(entry) { total += entry.preco * entry.qtd; });
-      totalSpan.textContent = 'R$ ' + total.toFixed(2);
-      btnCancelar.style.display = cart.size > 0 ? '' : 'none';
-      btnCancelarVenda.style.display = cart.size === 0 ? '' : 'none';
-      if (cart.size > 0 && selectedPayment) btnFinalizar.disabled = false;
-      btnCancelarVenda.disabled = cart.size > 0;
-    }
-
-    function updateBadges() {
-      var counts = {};
-      cart.forEach(function(entry) {
-        var c = entry.catId;
-        counts[c] = (counts[c] || 0) + entry.qtd;
-        var itemBadge = document.getElementById('itemBadge' + entry.el.dataset.itemId);
-        if (itemBadge) {
-          itemBadge.textContent = entry.qtd;
-          itemBadge.style.display = '';
+      function removeItem(id) {
+        var entry = cart.get(id);
+        entry.el.remove();
+        cart.delete(id);
+        if (cart.size === 0) {
+          limparCarrinho();
+          return;
         }
-      });
-      document.querySelectorAll('.categoria-tab').forEach(function(tab) {
-        var catId = Number(tab.dataset.target);
-        var badge = document.getElementById('badge' + catId);
-        if (counts[catId]) {
-          badge.textContent = counts[catId];
-          badge.style.display = '';
-        } else {
+        updateTotal();
+        updateBadges();
+      }
+
+      function totaisCarrinho() {
+        var itens = 0;
+        var valor = 0;
+        cart.forEach(function (entry) {
+          itens += entry.qtd;
+          valor += entry.preco * entry.qtd;
+        });
+        return { itens: itens, valor: valor };
+      }
+
+      function updateTotal() {
+        var t = totaisCarrinho();
+        totalSpan.textContent = moeda(t.valor);
+        btnCancelar.style.display = cart.size > 0 ? '' : 'none';
+        btnCancelarVenda.style.display = cart.size === 0 ? '' : 'none';
+        btnCancelarVenda.disabled = cart.size > 0;
+        btnFinalizar.disabled = !(cart.size > 0 && selectedPayment);
+        atualizarToggleCarrinho();
+      }
+
+      function updateBadges() {
+        var counts = {};
+        document.querySelectorAll('.item-qtd-badge').forEach(function (badge) {
           badge.style.display = 'none';
-        }
-      });
-      document.querySelectorAll('.item-qtd-badge').forEach(function(badge) {
-        var id = Number(badge.id.replace('itemBadge', ''));
-        if (!cart.has(id)) badge.style.display = 'none';
-      });
-    }
-
-    // --- Cancel cart ---
-    btnCancelar.addEventListener('click', function() {
-      if (!confirm('Cancelar o carrinho?')) return;
-      cart.forEach(function(entry) { entry.el.remove(); });
-      cart.clear();
-      updateTotal();
-      updateBadges();
-      if (emptyMsg) emptyMsg.style.display = '';
-      btnFinalizar.disabled = true;
-      btnCancelar.style.display = 'none';
-      document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
-      selectedPayment = null;
-    });
-
-    // --- Cancel last sale ---
-    btnCancelarVenda.addEventListener('click', async function() {
-      var btn = this;
-      btn.disabled = true;
-      btn.innerHTML = '<span class="spinner"></span>';
-      try {
-        var res = await fetch('/api/vendas/ultima');
-        var venda = await res.json();
-        if (!venda) { showToast('Nenhuma venda para cancelar', 'error'); btn.disabled = false; btn.textContent = 'Cancelar última'; return; }
-        var msg = 'Cancelar última venda?\n\n' +
-          'Data: ' + new Date(venda.criadoEm).toLocaleString('pt-BR') + '\n' +
-          'Total: R$ ' + Number(venda.total).toFixed(2) + '\n' +
-          'Pagamento: ' + venda.formaPagamento + '\n' +
-          'Itens: ' + venda.itens.map(function(i) { return i.itemNome + ' x' + i.qtd; }).join(', ');
-        if (!confirm(msg)) { btn.disabled = false; btn.textContent = 'Cancelar última'; return; }
-        var delRes = await fetch('/api/vendas/' + venda.id, { method: 'DELETE' });
-        if (delRes.ok) {
-          showToast('Venda cancelada!', 'success');
-        } else {
-          var err = await delRes.json();
-          showToast(err.erro || 'Erro ao cancelar', 'error');
-        }
-      } catch(e) {
-        showToast('Erro de conexão', 'error');
+        });
+        cart.forEach(function (entry) {
+          var c = entry.catId;
+          counts[c] = (counts[c] || 0) + entry.qtd;
+          var itemBadge = document.getElementById('itemBadge' + entry.el.dataset.itemId);
+          if (itemBadge) {
+            itemBadge.textContent = entry.qtd;
+            itemBadge.style.display = '';
+          }
+        });
+        document.querySelectorAll('.categoria-tab').forEach(function (tab) {
+          var catId = Number(tab.dataset.target);
+          var badge = document.getElementById('badge' + catId);
+          if (!badge) return;
+          if (counts[catId]) {
+            badge.textContent = counts[catId];
+            badge.style.display = '';
+          } else {
+            badge.style.display = 'none';
+          }
+        });
       }
-      btn.disabled = false;
-      btn.textContent = 'Cancelar última';
-    });
 
-    // --- Finalize sale ---
-    btnFinalizar.addEventListener('click', async function() {
-      if (cart.size === 0 || !selectedPayment) return;
-      var btn = this;
-      btn.disabled = true;
-      btn.textContent = 'Finalizando...';
-
-      var itens = [];
-      cart.forEach(function(entry, id) {
-        itens.push({ itemId: id, qtd: entry.qtd, observacao: entry.obs || '' });
+      // --- Cancel cart ---
+      btnCancelar.addEventListener('click', function () {
+        if (!confirm('Cancelar o carrinho?')) return;
+        limparCarrinho();
       });
 
-      try {
-        var res = await fetch('/api/vendas', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ formaPagamento: selectedPayment, itens: itens })
+      // --- Cancel last sale ---
+      btnCancelarVenda.addEventListener('click', async function () {
+        var btn = this;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>';
+        try {
+          var res = await window.apiFetch('/api/vendas/ultima');
+          var venda = await res.json();
+          if (!venda) {
+            showToast('Nenhuma venda para cancelar', 'error');
+            btn.disabled = false;
+            btn.textContent = 'Cancelar última';
+            return;
+          }
+          var msg = 'Cancelar última venda?\n\n' +
+            'Data: ' + new Date(venda.criadoEm).toLocaleString('pt-BR') + '\n' +
+            'Total: ' + moeda(venda.total) + '\n' +
+            'Pagamento: ' + venda.formaPagamento + '\n' +
+            'Itens: ' + venda.itens.map(function (i) { return i.itemNome + ' x' + i.qtd; }).join(', ');
+          if (!confirm(msg)) {
+            btn.disabled = false;
+            btn.textContent = 'Cancelar última';
+            return;
+          }
+          var delRes = await window.apiFetch('/api/vendas/' + venda.id, { method: 'DELETE' });
+          if (delRes.ok) {
+            showToast('Venda cancelada!', 'success');
+          } else {
+            var err = await delRes.json().catch(function () { return {}; });
+            showToast(err.erro || 'Erro ao cancelar', 'error');
+          }
+        } catch (e) {
+          if (!(e && e.status === 401)) showToast('Erro de conexão', 'error');
+        }
+        btn.disabled = false;
+        btn.textContent = 'Cancelar última';
+      });
+
+      // --- Finalize sale ---
+      btnFinalizar.addEventListener('click', async function () {
+        if (cart.size === 0 || !selectedPayment) return;
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Finalizando...';
+
+        var itens = [];
+        cart.forEach(function (entry, id) {
+          itens.push({ itemId: id, qtd: entry.qtd, observacao: entry.obs || '' });
         });
 
-        if (res.ok) {
-          var data = await res.json();
-          var vendaTotal = Number(data.total).toFixed(2);
-          showToast('Venda finalizada! R$ ' + vendaTotal, 'success');
-          cart.forEach(function(entry) { entry.el.remove(); });
-          cart.clear();
-          updateTotal();
-          updateBadges();
-          if (emptyMsg) emptyMsg.style.display = '';
-          btnFinalizar.disabled = true;
-          btnCancelar.style.display = 'none';
-          document.querySelectorAll('.pagamento-btn').forEach(function(b) { b.classList.remove('selected'); });
-          selectedPayment = null;
-        } else {
-          var err = await res.json();
-          showToast(err.erro || 'Erro ao finalizar', 'error');
+        try {
+          var res = await window.apiFetch('/api/vendas', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ formaPagamento: selectedPayment, itens: itens })
+          });
+
+          if (res.ok) {
+            var data = await res.json();
+            showToast('Venda finalizada! ' + moeda(data.total), 'success');
+            limparCarrinho();
+            btnFinalizar.disabled = true;
+          } else {
+            var err = await res.json().catch(function () { return {}; });
+            showToast(err.erro || 'Erro ao finalizar', 'error');
+            btnFinalizar.disabled = !(cart.size > 0 && selectedPayment);
+          }
+        } catch (e) {
+          if (!(e && e.status === 401)) showToast('Erro de conexão', 'error');
+          btnFinalizar.disabled = !(cart.size > 0 && selectedPayment);
         }
-      } catch(e) {
-        showToast('Erro de conexão', 'error');
-      }
-      if (cart.size > 0) { btn.disabled = false; }
-      btn.textContent = 'Finalizar Venda';
-    });
-
-    // --- Keyboard shortcuts ---
-    document.addEventListener('keydown', function(e) {
-      if (e.target.tagName === 'INPUT') return;
-      if (e.key === 'Enter' && !btnFinalizar.disabled) {
-        btnFinalizar.click();
-      } else if (e.key === 'Escape' && btnCancelar.style.display !== 'none') {
-        btnCancelar.click();
-      } else if (e.key >= '1' && e.key <= '9') {
-        var tabs = document.querySelectorAll('.categoria-tab');
-        var idx = parseInt(e.key) - 1;
-        if (idx < tabs.length) ativarAba(tabs[idx].dataset.target);
-      }
-    });
-
-    // --- Toast ---
-    function showToast(msg, type) {
-      var toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.className = 'toast ' + type + ' show';
-      clearTimeout(toast._timeout);
-      toast._timeout = setTimeout(function() { toast.classList.remove('show'); }, 3000);
-    }
-
-    // --- Mobile cart toggle ---
-    var cartToggle = document.getElementById('cartToggle');
-    var carrinhoPanel = document.querySelector('.carrinho-panel');
-
-    function atualizarToggleCarrinho() {
-      if (window.innerWidth <= 480) {
-        cartToggle.style.display = carrinhoPanel.classList.contains('show') ? 'none' : '';
-      } else {
-        cartToggle.style.display = 'none';
-        carrinhoPanel.classList.remove('show');
-      }
-    }
-
-    if (cartToggle) {
-      cartToggle.addEventListener('click', function() {
-        carrinhoPanel.classList.toggle('show');
-        cartToggle.style.display = 'none';
+        btn.textContent = 'Finalizar Venda';
       });
-      window.addEventListener('resize', atualizarToggleCarrinho);
-      atualizarToggleCarrinho();
-    }
 
-    // Cart changes trigger mobile toggle update
-    var _origUpdateTotal = updateTotal;
-    updateTotal = function() {
-      _origUpdateTotal();
-      if (window.innerWidth <= 480 && cart.size > 0) {
-        cartToggle.style.display = 'none';
-      } else if (window.innerWidth <= 480 && cart.size === 0) {
-        cartToggle.style.display = carrinhoPanel.classList.contains('show') ? 'none' : '';
+      // --- Keyboard shortcuts ---
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+        if (e.key === 'Enter' && !btnFinalizar.disabled) {
+          btnFinalizar.click();
+        } else if (e.key === 'Escape') {
+          if (carrinhoPanel.classList.contains('show')) {
+            carrinhoPanel.classList.remove('show');
+            atualizarToggleCarrinho();
+          } else if (cart.size > 0 && btnCancelar.style.display !== 'none') {
+            btnCancelar.click();
+          }
+        } else if (e.key >= '1' && e.key <= '9') {
+          var tabs = document.querySelectorAll('.categoria-tab');
+          var idx = parseInt(e.key, 10) - 1;
+          if (idx < tabs.length) ativarAba(tabs[idx].dataset.target);
+        }
+      });
+
+      // --- Mobile cart toggle ---
+      function atualizarToggleCarrinho() {
+        var mobile = window.innerWidth <= 480;
+        var aberto = carrinhoPanel.classList.contains('show');
+        if (!mobile) {
+          carrinhoPanel.classList.remove('show');
+          cartToggle.style.display = 'none';
+          cartToggle.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        var t = totaisCarrinho();
+        if (cart.size > 0 && !aberto) {
+          cartToggle.style.display = '';
+          cartToggle.textContent = 'Ver carrinho • ' + t.itens + (t.itens === 1 ? ' item' : ' itens') + ' • ' + moeda(t.valor);
+          cartToggle.setAttribute('aria-expanded', 'false');
+        } else {
+          cartToggle.style.display = 'none';
+          if (aberto) cartToggle.setAttribute('aria-expanded', 'true');
+        }
       }
-    };
+
+      cartToggle.addEventListener('click', function () {
+        carrinhoPanel.classList.add('show');
+        carrinhoPanel.scrollTop = 0;
+        atualizarToggleCarrinho();
+      });
+
+      btnVoltarItens.addEventListener('click', function () {
+        carrinhoPanel.classList.remove('show');
+        atualizarToggleCarrinho();
+      });
+
+      window.addEventListener('resize', atualizarToggleCarrinho);
+
+      // Estado inicial
+      updateTotal();
+      atualizarToggleCarrinho();
+    })();
   </script>
 </body>
 </html>

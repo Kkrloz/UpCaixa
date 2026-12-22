@@ -1,57 +1,67 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UpCaixa - Cardápio</title>
-  <link rel="icon" type="image/png" href="/restaurante.png">
-  <script>(function(){var t=localStorage.getItem('upcaixa-theme');if(!t)t=window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
-  <link rel="stylesheet" href="/style.css">
-  <script src="/theme.js" defer></script>
-</head>
+<%- include('partials/head', { title: 'Cardápio' }) %>
 <body>
   <%- include('partials/nav', { active: 'cardapio' }) %>
 
-  <div class="container">
-    <h1>Gerenciar Cardápio</h1>
+  <main class="container cardapio-page">
+    <header class="pagina-header">
+      <div>
+        <h1>Gerenciar Cardápio</h1>
+        <p class="muted">Organize categorias, itens e preços usados no caixa.</p>
+      </div>
+      <a href="/" class="btn btn-secondary">Ir para o caixa</a>
+    </header>
 
-    <section class="cardapio-section">
-      <h2>Categorias</h2>
-      <div id="categoriasList">
+    <section class="cardapio-section" aria-labelledby="tituloCategorias">
+      <h2 id="tituloCategorias">Categorias</h2>
+      <div id="categoriasList" class="cardapio-lista">
+        <% if (categorias.length === 0) { %>
+          <p class="empty-msg">Nenhuma categoria cadastrada ainda.</p>
+        <% } %>
         <% categorias.forEach(cat => { %>
           <div class="cardapio-item" data-id="<%= cat.id %>">
-            <span><%= cat.nome %></span>
+            <span class="cardapio-nome"><%= cat.nome %></span>
             <div class="cardapio-actions">
-              <button onclick="editarCategoria(<%= cat.id %>, <%= JSON.stringify(cat.nome) %>)">Editar</button>
-              <button class="btn-danger" onclick="excluirCategoria(<%= cat.id %>)">Excluir</button>
+              <button type="button" data-acao="editar-categoria" data-id="<%= cat.id %>" data-nome="<%= cat.nome %>" aria-label="Editar categoria <%= cat.nome %>">Editar</button>
+              <button type="button" class="btn-danger" data-acao="excluir-categoria" data-id="<%= cat.id %>" data-nome="<%= cat.nome %>" aria-label="Excluir categoria <%= cat.nome %>">Excluir</button>
             </div>
           </div>
         <% }) %>
       </div>
       <form id="formCategoria" class="form-inline">
-        <input type="text" id="inputCategoria" placeholder="Nova categoria" required>
+        <label for="inputCategoria" class="sr-only">Nova categoria</label>
+        <input type="text" id="inputCategoria" placeholder="Nova categoria" maxlength="100" required>
         <button type="submit">Adicionar</button>
       </form>
     </section>
 
-    <section class="cardapio-section">
-      <h2>Itens</h2>
-      <div id="itensList">
+    <section class="cardapio-section" aria-labelledby="tituloItens">
+      <h2 id="tituloItens">Itens</h2>
+      <div id="itensList" class="cardapio-lista">
+        <% if (categorias.every(cat => cat.itens.length === 0)) { %>
+          <p class="empty-msg">Nenhum item cadastrado ainda.</p>
+        <% } %>
         <% categorias.forEach(cat => { %>
           <% cat.itens.forEach(item => { %>
             <div class="cardapio-item" data-id="<%= item.id %>">
-              <span><%= item.nome %> <small>R$ <%= Number(item.preco).toFixed(2) %></small> <em><%= cat.nome %></em></span>
+              <span class="cardapio-nome">
+                <%= item.nome %>
+                <small>R$ <%= Number(item.preco).toFixed(2).replace('.', ',') %></small>
+                <em><%= cat.nome %></em>
+              </span>
               <div class="cardapio-actions">
-                <button onclick="editarItem(<%= item.id %>, <%= JSON.stringify(item.nome) %>, <%= item.preco %>, <%= item.categoriaId %>)">Editar</button>
-                <button class="btn-danger" onclick="excluirItem(<%= item.id %>)">Excluir</button>
+                <button type="button" data-acao="editar-item" data-id="<%= item.id %>" data-nome="<%= item.nome %>" data-preco="<%= item.preco %>" data-categoria="<%= item.categoriaId %>" aria-label="Editar item <%= item.nome %>">Editar</button>
+                <button type="button" class="btn-danger" data-acao="excluir-item" data-id="<%= item.id %>" data-nome="<%= item.nome %>" aria-label="Excluir item <%= item.nome %>">Excluir</button>
               </div>
             </div>
           <% }) %>
         <% }) %>
       </div>
       <form id="formItem" class="form-inline">
-        <input type="text" id="inputItemNome" placeholder="Nome do item" required>
+        <label for="inputItemNome" class="sr-only">Nome do item</label>
+        <input type="text" id="inputItemNome" placeholder="Nome do item" maxlength="100" required>
+        <label for="inputItemPreco" class="sr-only">Preço do item</label>
         <input type="number" id="inputItemPreco" placeholder="Preço" step="0.01" min="0" required>
+        <label for="inputItemCategoria" class="sr-only">Categoria do item</label>
         <select id="inputItemCategoria" required>
           <option value="">Categoria</option>
           <% categorias.forEach(cat => { %>
@@ -61,126 +71,217 @@
         <button type="submit">Adicionar</button>
       </form>
     </section>
-  </div>
+  </main>
 
-  <div id="modal" class="modal hidden">
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-content">
       <h3 id="modalTitle"></h3>
-      <form id="modalForm">
+      <form id="modalForm" novalidate>
         <input type="hidden" id="modalId">
         <div id="modalFields"></div>
         <div class="modal-actions">
-          <button type="button" onclick="fecharModal()">Cancelar</button>
+          <button type="button" id="btnFecharModal">Cancelar</button>
           <button type="submit">Salvar</button>
         </div>
       </form>
     </div>
   </div>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
   <script>
-    async function enviarComLoading(el, url, options) {
-      el.disabled = true;
-      el.innerHTML = '<span class="spinner"></span> Salvando...';
-      try {
-        const res = await fetch(url, options);
-        if (res.ok) location.reload();
-        else { const err = await res.json(); alert(err.erro); }
-      } catch(e) { alert('Erro de conexão'); }
-      el.disabled = false;
-      el.textContent = 'Salvar';
-    }
+    (function () {
+      'use strict';
 
-    document.getElementById('formCategoria').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = document.getElementById('inputCategoria');
-      const nome = input.value.trim();
-      if (!nome) return;
-      const btn = e.target.querySelector('button');
-      await enviarComLoading(btn, '/api/categorias', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome })
+      var modal = document.getElementById('modal');
+      var modalTitle = document.getElementById('modalTitle');
+      var modalFields = document.getElementById('modalFields');
+      var modalForm = document.getElementById('modalForm');
+      var modalId = document.getElementById('modalId');
+      var lastFocused = null;
+      var acaoAtual = null;
+
+      function showToast(msg, tipo) {
+        window.upcaixa.toast(msg, tipo || 'error');
+      }
+
+      async function lerJson(res) {
+        try { return await res.json(); } catch (e) { return {}; }
+      }
+
+      async function enviarComLoading(el, url, options) {
+        if (el.disabled) return;
+        el.disabled = true;
+        el.innerHTML = '<span class="spinner"></span> Salvando...';
+        try {
+          var res = await window.apiFetch(url, options);
+          if (res.ok) {
+            window.location.reload();
+            return;
+          }
+          var err = await lerJson(res);
+          showToast(err.erro || 'Erro ao salvar.', 'error');
+        } catch (e) {
+          if (!(e && e.status === 401)) showToast('Erro de conexão.', 'error');
+        }
+        el.disabled = false;
+        el.textContent = 'Salvar';
+      }
+
+      /* ---------- Modal ---------- */
+
+      function abrirModal() {
+        lastFocused = document.activeElement;
+        modal.classList.remove('hidden');
+        var primeiro = modal.querySelector('input:not([type="hidden"]), select, textarea');
+        if (primeiro) primeiro.focus();
+      }
+
+      function fecharModal() {
+        modal.classList.add('hidden');
+        acaoAtual = null;
+        modalForm.onsubmit = null;
+        if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus();
+      }
+
+      document.getElementById('btnFecharModal').addEventListener('click', fecharModal);
+
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) fecharModal();
       });
-    });
 
-    function editarCategoria(id, nome) {
-      document.getElementById('modalTitle').textContent = 'Editar Categoria';
-      document.getElementById('modalFields').innerHTML = '<label>Nome: <input type="text" id="editNome" required></label>';
-      document.getElementById('editNome').value = nome;
-      document.getElementById('modal').classList.remove('hidden');
-      document.getElementById('modalForm').onsubmit = async (e) => {
-        e.preventDefault();
-        const novoNome = document.getElementById('editNome').value.trim();
-        if (!novoNome) return;
-        const btn = e.target.querySelector('button[type="submit"]');
-        await enviarComLoading(btn, '/api/categorias/' + id, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome: novoNome })
-        });
-      };
-    }
-
-    async function excluirCategoria(id) {
-      if (!confirm('Excluir esta categoria e todos os itens dela?')) return;
-      const res = await fetch('/api/categorias/' + id, { method: 'DELETE' });
-      if (res.ok) location.reload();
-      else { const err = await res.json(); alert(err.erro); }
-    }
-
-    document.getElementById('formItem').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const nome = document.getElementById('inputItemNome').value.trim();
-      const preco = document.getElementById('inputItemPreco').value;
-      const categoriaId = document.getElementById('inputItemCategoria').value;
-      if (!nome || !preco || !categoriaId) return;
-      const btn = e.target.querySelector('button');
-      await enviarComLoading(btn, '/api/itens', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome, preco, categoriaId })
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) fecharModal();
       });
-    });
 
-    function editarItem(id, nome, preco, categoriaId) {
-      document.getElementById('modalTitle').textContent = 'Editar Item';
-      document.getElementById('modalFields').innerHTML =
-        '<label>Nome: <input type="text" id="editNome" required></label>' +
-        '<label>Preço: <input type="number" id="editPreco" step="0.01" min="0" required></label>' +
-        '<label>Categoria: <select id="editCategoria">' +
-          '<% categorias.forEach(cat => { %>' +
-            '<option value="<%= cat.id %>"><%= cat.nome %></option>' +
-          '<% }) %>' +
-        '</select></label>';
-      document.getElementById('editNome').value = nome;
-      document.getElementById('editPreco').value = preco;
-      document.getElementById('editCategoria').value = categoriaId;
-      document.getElementById('modal').classList.remove('hidden');
-      document.getElementById('modalForm').onsubmit = async (e) => {
+      /* ---------- Categorias ---------- */
+
+      document.getElementById('formCategoria').addEventListener('submit', async function (e) {
         e.preventDefault();
-        const novoNome = document.getElementById('editNome').value.trim();
-        const novoPreco = document.getElementById('editPreco').value;
-        const novaCategoria = document.getElementById('editCategoria').value;
-        if (!novoNome || !novoPreco || !novaCategoria) return;
-        const btn = e.target.querySelector('button[type="submit"]');
-        await enviarComLoading(btn, '/api/itens/' + id, {
-          method: 'PUT',
+        var input = document.getElementById('inputCategoria');
+        var nome = input.value.trim();
+        if (!nome) { input.focus(); return; }
+        var btn = e.target.querySelector('button[type="submit"]');
+        await enviarComLoading(btn, '/api/categorias', {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ nome: novoNome, preco: novoPreco, categoriaId: novaCategoria })
+          body: JSON.stringify({ nome: nome })
         });
-      };
-    }
+      });
 
-    async function excluirItem(id) {
-      if (!confirm('Excluir este item?')) return;
-      const res = await fetch('/api/itens/' + id, { method: 'DELETE' });
-      if (res.ok) location.reload();
-      else { const err = await res.json(); alert(err.erro); }
-    }
+      function abrirEdicaoCategoria(id, nome) {
+        acaoAtual = 'categoria';
+        modalId.value = String(id);
+        modalTitle.textContent = 'Editar Categoria';
+        modalFields.innerHTML =
+          '<label>Nome: <input type="text" id="editNome" maxlength="100" required></label>';
+        document.getElementById('editNome').value = nome;
+        modalForm.onsubmit = async function (e) {
+          e.preventDefault();
+          var novoNome = document.getElementById('editNome').value.trim();
+          if (!novoNome) return;
+          var btn = e.target.querySelector('button[type="submit"]');
+          await enviarComLoading(btn, '/api/categorias/' + encodeURIComponent(id), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome: novoNome })
+          });
+        };
+        abrirModal();
+      }
 
-    function fecharModal() {
-      document.getElementById('modal').classList.add('hidden');
-    }
+      async function excluirCategoria(id, nome) {
+        if (!confirm('Excluir a categoria "' + nome + '" e todos os itens dela?')) return;
+        try {
+          var res = await window.apiFetch('/api/categorias/' + encodeURIComponent(id), { method: 'DELETE' });
+          if (res.ok) { window.location.reload(); return; }
+          var err = await lerJson(res);
+          showToast(err.erro || 'Erro ao excluir categoria.', 'error');
+        } catch (e) {
+          if (!(e && e.status === 401)) showToast('Erro de conexão.', 'error');
+        }
+      }
+
+      /* ---------- Itens ---------- */
+
+      document.getElementById('formItem').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var nome = document.getElementById('inputItemNome').value.trim();
+        var preco = document.getElementById('inputItemPreco').value;
+        var categoriaId = document.getElementById('inputItemCategoria').value;
+        if (!nome || !preco || !categoriaId) return;
+        var btn = e.target.querySelector('button[type="submit"]');
+        await enviarComLoading(btn, '/api/itens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome: nome, preco: preco, categoriaId: categoriaId })
+        });
+      });
+
+      function abrirEdicaoItem(id, nome, preco, categoriaId) {
+        acaoAtual = 'item';
+        modalId.value = String(id);
+        modalTitle.textContent = 'Editar Item';
+        modalFields.innerHTML =
+          '<label>Nome: <input type="text" id="editNome" maxlength="100" required></label>' +
+          '<label>Preço: <input type="number" id="editPreco" step="0.01" min="0" required></label>' +
+          '<label>Categoria: <select id="editCategoria" required></select></label>';
+        var selectBase = document.getElementById('inputItemCategoria');
+        var selectEdicao = document.getElementById('editCategoria');
+        // Copia as opções já renderizadas pelo servidor (sem interpolar dados no JS).
+        for (var i = 0; i < selectBase.options.length; i++) {
+          var opt = selectBase.options[i];
+          if (!opt.value) continue;
+          var nova = document.createElement('option');
+          nova.value = opt.value;
+          nova.textContent = opt.textContent;
+          selectEdicao.appendChild(nova);
+        }
+        document.getElementById('editNome').value = nome;
+        document.getElementById('editPreco').value = preco;
+        selectEdicao.value = String(categoriaId);
+        modalForm.onsubmit = async function (e) {
+          e.preventDefault();
+          var novoNome = document.getElementById('editNome').value.trim();
+          var novoPreco = document.getElementById('editPreco').value;
+          var novaCategoria = document.getElementById('editCategoria').value;
+          if (!novoNome || !novoPreco || !novaCategoria) return;
+          var btn = e.target.querySelector('button[type="submit"]');
+          await enviarComLoading(btn, '/api/itens/' + encodeURIComponent(id), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nome: novoNome, preco: novoPreco, categoriaId: novaCategoria })
+          });
+        };
+        abrirModal();
+      }
+
+      async function excluirItem(id, nome) {
+        if (!confirm('Excluir o item "' + nome + '"?')) return;
+        try {
+          var res = await window.apiFetch('/api/itens/' + encodeURIComponent(id), { method: 'DELETE' });
+          if (res.ok) { window.location.reload(); return; }
+          var err = await lerJson(res);
+          showToast(err.erro || 'Erro ao excluir item.', 'error');
+        } catch (e) {
+          if (!(e && e.status === 401)) showToast('Erro de conexão.', 'error');
+        }
+      }
+
+      /* ---------- Delegação de eventos das listas ---------- */
+
+      document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-acao]');
+        if (!btn) return;
+        var acao = btn.dataset.acao;
+        var id = btn.dataset.id;
+        var nome = btn.dataset.nome || '';
+        if (acao === 'editar-categoria') abrirEdicaoCategoria(id, nome);
+        else if (acao === 'excluir-categoria') excluirCategoria(id, nome);
+        else if (acao === 'editar-item') abrirEdicaoItem(id, nome, btn.dataset.preco, btn.dataset.categoria);
+        else if (acao === 'excluir-item') excluirItem(id, nome);
+      });
+    })();
   </script>
 </body>
 </html>
