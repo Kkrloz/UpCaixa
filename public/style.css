@@ -1232,11 +1232,14 @@ textarea:focus-visible {
   flex-direction: column;
   gap: 6px;
   flex: 1 1 auto;
-  min-height: 56px;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .saidas-caixa-vazio {
   margin: 0;
+  flex-shrink: 0;
   padding: 14px 8px;
   text-align: center;
   font-size: 0.82rem;
@@ -1249,6 +1252,7 @@ textarea:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
   padding: 8px 8px 8px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
