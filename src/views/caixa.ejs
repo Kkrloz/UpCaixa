@@ -3,18 +3,81 @@
   <%- include('partials/nav', { active: 'caixa' }) %>
 
   <div class="caixa-layout">
+    <aside class="saidas-caixa" id="saidasCaixa" data-hoje="<%= hoje %>" aria-labelledby="saidasCaixaTitulo">
+      <div class="saidas-caixa-head">
+        <div>
+          <h2 id="saidasCaixaTitulo">Saídas do dia</h2>
+          <p class="saidas-caixa-data"><%= hojeFormatado %></p>
+        </div>
+        <div class="saidas-caixa-head-acoes">
+          <button type="button" class="saidas-caixa-toggle" id="saidasCaixaToggle" aria-expanded="false" aria-controls="formSaidaRapida saidasCaixaLista">Ver lançamentos</button>
+          <a href="/saidas" class="saidas-caixa-gerenciar">Gerenciar</a>
+        </div>
+      </div>
+
+      <div class="saidas-caixa-resumo">
+        <span class="saidas-caixa-rotulo">Total gasto hoje</span>
+        <strong class="saidas-caixa-total" id="saidasCaixaTotal">R$ <%= Number(totalSaidasHoje).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></strong>
+        <span class="saidas-caixa-qtd" id="saidasCaixaQtd"><%= quantidadeSaidasHoje %> <%= quantidadeSaidasHoje === 1 ? 'lançamento' : 'lançamentos' %></span>
+      </div>
+
+      <form id="formSaidaRapida" class="saida-rapida" novalidate>
+        <div class="campo-rapido">
+          <label for="saidaRapidaDescricao" class="sr-only">Descrição da saída</label>
+          <input type="text" id="saidaRapidaDescricao" maxlength="120" placeholder="Descrição (ex.: Hortifruti)" autocomplete="off" required>
+        </div>
+        <div class="saida-rapida-linha">
+          <div class="input-prefix saida-rapida-valor">
+            <span aria-hidden="true">R$</span>
+            <input type="text" id="saidaRapidaValor" inputmode="decimal" placeholder="0,00" autocomplete="off" required aria-label="Valor da saída">
+          </div>
+          <select id="saidaRapidaForma" aria-label="Forma de pagamento da saída">
+            <% formasPagamentoSaida.forEach(function(forma) { %>
+              <option value="<%= forma %>" <%= forma === 'Dinheiro' ? 'selected' : '' %>><%= forma %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="saida-rapida-linha">
+          <select id="saidaRapidaCategoria" aria-label="Categoria da saída">
+            <% categoriasSugeridas.forEach(function(cat) { %>
+              <option value="<%= cat %>" <%= cat === 'Outros' ? 'selected' : '' %>><%= cat %></option>
+            <% }) %>
+          </select>
+          <button type="submit" class="btn btn-primary saida-rapida-btn" id="btnSaidaRapida">Lançar</button>
+        </div>
+      </form>
+
+      <div class="saidas-caixa-lista" id="saidasCaixaLista" aria-live="polite">
+        <% if (saidasHoje.length === 0) { %>
+          <p class="saidas-caixa-vazio">Nenhuma saída lançada hoje.</p>
+        <% } %>
+        <% saidasHoje.forEach(function(s) { %>
+          <div class="saida-caixa-item" data-id="<%= s.id %>">
+            <div class="saida-caixa-info">
+              <span class="saida-caixa-desc"><%= s.descricao %></span>
+              <span class="saida-caixa-meta"><%= s.categoria %> · <%= s.formaPagamento %></span>
+            </div>
+            <strong class="saida-caixa-valor">R$ <%= Number(s.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></strong>
+            <button type="button" class="saida-caixa-remover" data-acao="remover-saida" data-id="<%= s.id %>" aria-label="Excluir saída <%= s.descricao %>" title="Excluir saída">✕</button>
+          </div>
+        <% }) %>
+      </div>
+
+      <a href="/saidas" class="saidas-caixa-rodape">Ver todas as saídas</a>
+    </aside>
+
     <div class="itens-panel">
       <% if (categorias.length === 0) { %>
         <div class="empty-state empty-state--caixa">
           <div class="empty-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
           </div>
-          <h2>Cardápio vazio</h2>
+          <h2>Tabela de preços vazia</h2>
           <p class="muted">Cadastre categorias e itens para começar a vender.</p>
-          <a href="/cardapio" class="btn btn-primary">Ir para o cardápio</a>
+          <a href="/cardapio" class="btn btn-primary">Ir para a tabela de preços</a>
         </div>
       <% } else { %>
-        <div class="categoria-tabs" id="categoriaTabs" role="tablist" aria-label="Categorias do cardápio">
+        <div class="categoria-tabs" id="categoriaTabs" role="tablist" aria-label="Categorias da tabela de preços">
           <% categorias.forEach((cat, idx) => { %>
             <button type="button" role="tab" class="categoria-tab <%= idx === 0 ? 'active' : '' %>" aria-selected="<%= idx === 0 ? 'true' : 'false' %>" data-target="<%= cat.id %>">
               <%= cat.nome %>
@@ -23,13 +86,13 @@
           <% }) %>
         </div>
 
-        <input type="text" class="search-input" id="searchInput" placeholder="Buscar item..." autocomplete="off" aria-label="Buscar item no cardápio">
+        <input type="text" class="search-input" id="searchInput" placeholder="Buscar item..." autocomplete="off" aria-label="Buscar item na tabela de preços">
 
         <div class="itens-grid">
           <% categorias.forEach((cat, idx) => { %>
             <div class="categoria-items <%= idx === 0 ? 'active' : '' %>" data-categoria="<%= cat.id %>">
               <% if (cat.itens.length === 0) { %>
-                <p class="empty-msg">Nenhum item nesta categoria. <a href="/cardapio">Cadastrar no cardápio</a></p>
+                <p class="empty-msg">Nenhum item nesta categoria. <a href="/cardapio">Cadastrar na tabela de preços</a></p>
               <% } else { %>
                 <% cat.itens.forEach(item => { %>
                   <button type="button" class="item-btn"
@@ -457,6 +520,134 @@
       });
 
       window.addEventListener('resize', atualizarToggleCarrinho);
+
+      // --- Saídas do dia (painel à esquerda do caixa) ---
+      var saidasCaixa = document.getElementById('saidasCaixa');
+      if (saidasCaixa) {
+        var saidasTotalEl = document.getElementById('saidasCaixaTotal');
+        var saidasQtdEl = document.getElementById('saidasCaixaQtd');
+        var saidasListaEl = document.getElementById('saidasCaixaLista');
+        var formSaidaRapida = document.getElementById('formSaidaRapida');
+        var btnSaidaRapida = document.getElementById('btnSaidaRapida');
+        var campoDescricao = document.getElementById('saidaRapidaDescricao');
+        var campoValor = document.getElementById('saidaRapidaValor');
+        var campoForma = document.getElementById('saidaRapidaForma');
+        var campoCategoria = document.getElementById('saidaRapidaCategoria');
+        var btnToggleSaidas = document.getElementById('saidasCaixaToggle');
+        var hojeCaixa = saidasCaixa.dataset.hoje;
+
+        if (btnToggleSaidas) {
+          btnToggleSaidas.addEventListener('click', function () {
+            var aberto = saidasCaixa.classList.toggle('aberto');
+            btnToggleSaidas.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+            btnToggleSaidas.textContent = aberto ? 'Recolher' : 'Ver lançamentos';
+          });
+        }
+
+        function renderSaidasCaixa(dados) {
+          var lista = (dados && dados.saidas) || [];
+          saidasTotalEl.textContent = moeda((dados && dados.total) || 0);
+          saidasQtdEl.textContent = lista.length + (lista.length === 1 ? ' lançamento' : ' lançamentos');
+          if (lista.length === 0) {
+            saidasListaEl.innerHTML = '<p class="saidas-caixa-vazio">Nenhuma saída lançada hoje.</p>';
+            return;
+          }
+          saidasListaEl.innerHTML = lista.map(function (s) {
+            return '<div class="saida-caixa-item" data-id="' + Number(s.id) + '">' +
+              '<div class="saida-caixa-info">' +
+                '<span class="saida-caixa-desc">' + esc(s.descricao) + '</span>' +
+                '<span class="saida-caixa-meta">' + esc(s.categoria) + ' · ' + esc(s.formaPagamento) + '</span>' +
+              '</div>' +
+              '<strong class="saida-caixa-valor">' + moeda(s.valor) + '</strong>' +
+              '<button type="button" class="saida-caixa-remover" data-acao="remover-saida" data-id="' + Number(s.id) + '" aria-label="Excluir saída ' + esc(s.descricao) + '" title="Excluir saída">✕</button>' +
+            '</div>';
+          }).join('');
+        }
+
+        async function carregarSaidasCaixa() {
+          try {
+            var q = '?inicio=' + encodeURIComponent(hojeCaixa) + '&fim=' + encodeURIComponent(hojeCaixa);
+            var res = await window.apiFetch('/api/saidas' + q);
+            if (res.ok) renderSaidasCaixa(await res.json());
+          } catch (e) {
+            if (!(e && e.status === 401)) {
+              // Mantém a lista renderizada pelo servidor se a atualização falhar.
+            }
+          }
+        }
+
+        formSaidaRapida.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          var descricao = campoDescricao.value.trim();
+          var valor = campoValor.value.trim();
+          if (!descricao) {
+            showToast('Informe a descrição da saída.', 'error');
+            campoDescricao.focus();
+            return;
+          }
+          if (!valor) {
+            showToast('Informe o valor da saída.', 'error');
+            campoValor.focus();
+            return;
+          }
+          if (btnSaidaRapida.disabled) return;
+          var textoOriginal = btnSaidaRapida.textContent;
+          btnSaidaRapida.disabled = true;
+          btnSaidaRapida.textContent = 'Lançando...';
+          try {
+            var res = await window.apiFetch('/api/saidas', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                descricao: descricao,
+                valor: valor,
+                data: hojeCaixa,
+                categoria: campoCategoria.value,
+                formaPagamento: campoForma.value
+              })
+            });
+            if (res.ok) {
+              campoDescricao.value = '';
+              campoValor.value = '';
+              showToast('Saída lançada!', 'success');
+              await carregarSaidasCaixa();
+              campoDescricao.focus();
+            } else {
+              var err = await res.json().catch(function () { return {}; });
+              showToast(err.erro || 'Erro ao lançar saída.', 'error');
+            }
+          } catch (err) {
+            if (!(err && err.status === 401)) showToast('Erro de conexão', 'error');
+          }
+          btnSaidaRapida.disabled = false;
+          btnSaidaRapida.textContent = textoOriginal;
+        });
+
+        saidasListaEl.addEventListener('click', async function (e) {
+          var btn = e.target.closest('[data-acao="remover-saida"]');
+          if (!btn) return;
+          var item = btn.closest('.saida-caixa-item');
+          var desc = item && item.querySelector('.saida-caixa-desc') ? item.querySelector('.saida-caixa-desc').textContent : '';
+          if (!confirm('Excluir a saída "' + desc + '"?')) return;
+          btn.disabled = true;
+          try {
+            var res = await window.apiFetch('/api/saidas/' + encodeURIComponent(btn.dataset.id), { method: 'DELETE' });
+            if (res.ok) {
+              showToast('Saída excluída.', 'success');
+              await carregarSaidasCaixa();
+            } else {
+              var err = await res.json().catch(function () { return {}; });
+              showToast(err.erro || 'Erro ao excluir saída.', 'error');
+              btn.disabled = false;
+            }
+          } catch (err) {
+            if (!(err && err.status === 401)) showToast('Erro de conexão', 'error');
+            btn.disabled = false;
+          }
+        });
+
+        carregarSaidasCaixa();
+      }
 
       // Estado inicial
       updateTotal();

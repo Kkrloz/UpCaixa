@@ -16,7 +16,8 @@
     "cookie-session": "^2.1.0",
     "ejs": "^3.1.9",
     "express": "^4.18.2",
-    "luxon": "^3.5.0"
+    "luxon": "^3.5.0",
+    "pdfkit": "^0.21.0"
   },
   "devDependencies": {
     "prisma": "^5.0.0"

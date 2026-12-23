@@ -165,15 +165,30 @@ async function main() {
   const caixaHtml = await res.text();
   assert.match(caixaHtml, /Self Service Regional/);
   assert.match(caixaHtml, /name="csrf-token" content="[a-f0-9]{64}"/);
+  assert.match(caixaHtml, /Saídas do dia/);
+  assert.match(caixaHtml, /id="formSaidaRapida"/);
+  assert.match(caixaHtml, /Tabela de preços/);
   const csrf = extrairCsrf(caixaHtml);
   assert.ok(csrf && csrf !== csrfAnon, 'CSRF deve ser rotacionado no login');
-  ok('GET / autenticado renderiza Caixa com marca e novo CSRF');
+  ok('GET / autenticado renderiza Caixa com marca, painel de saídas e novo CSRF');
 
-  for (const [rota, esperado] of [['/cardapio', 'Gerenciar Cardápio'], ['/saidas', 'Saídas do dia'], ['/relatorios', 'Relatórios']]) {
+  for (const [rota, esperado] of [
+    ['/cardapio', 'Tabela de preços'],
+    ['/saidas', 'Saídas do dia'],
+    ['/relatorios', 'Relatórios']
+  ]) {
     res = await req(rota);
     assert.equal(res.status, 200, rota);
     const html = await res.text();
     assert.match(html, new RegExp(esperado));
+    if (rota === '/cardapio') {
+      assert.match(html, /Cardápio do dia/);
+      assert.doesNotMatch(html, /Gerenciar Cardápio/);
+    }
+    if (rota === '/relatorios') {
+      assert.match(html, /id="btnPdf"/);
+      assert.match(html, /Baixar PDF/);
+    }
     ok(`GET ${rota} autenticado retorna 200`);
   }
 
@@ -327,6 +342,28 @@ async function main() {
   res = await req('/api/relatorios?inicio=2026-02-31&fim=2026-02-31');
   assert.equal(res.status, 400);
   ok('GET /api/relatorios valida datas invertidas, intervalo e datas reais');
+
+  res = await req(`/api/relatorios/pdf?inicio=${hoje}&fim=${hoje}`);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type') || '', /application\/pdf/);
+  assert.match(res.headers.get('content-disposition') || '', /attachment; filename="fechamento-.+-.+\.pdf"/);
+  const pdfRelatorio = Buffer.from(await res.arrayBuffer());
+  assert.equal(pdfRelatorio.subarray(0, 5).toString(), '%PDF-');
+  assert.ok(pdfRelatorio.length > 1000, 'PDF do relatório deve ter conteúdo');
+  res = await req('/api/relatorios/pdf?inicio=2020-01-01&fim=2022-01-01');
+  assert.equal(res.status, 400);
+  res = await req(`/api/relatorios/pdf?inicio=${hoje}&fim=${hoje}`, { headers: { Accept: 'text/html' } });
+  assert.equal(res.status, 200);
+  ok('GET /api/relatorios/pdf gera PDF válido e valida o período');
+
+  res = await req('/cardapio');
+  assert.equal(res.status, 200);
+  const cardapioHtml = await res.text();
+  assert.match(cardapioHtml, /id="cardapioDiaChips"/);
+  assert.match(cardapioHtml, /id="btnBaixarCardapio"/);
+  assert.match(cardapioHtml, /id="dadosCardapio"/);
+  assert.match(cardapioHtml, /Baixar PNG/);
+  ok('GET /cardapio com itens renderiza o gerador do cardápio do dia');
 
   res = await req('/api/vendas/relatorio');
   assert.equal(res.status, 200);

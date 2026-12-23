@@ -16,6 +16,10 @@
         <p class="muted">Fechamento de caixa e visão por período.</p>
       </div>
       <div class="rel-acoes" role="group" aria-label="Ações do relatório">
+        <button type="button" class="btn btn-primary" id="btnPdf">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+          Baixar PDF
+        </button>
         <button type="button" class="btn btn-secondary" id="btnCopiar">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
           Copiar resumo
@@ -72,6 +76,7 @@
       var dataInicio = document.getElementById('dataInicio');
       var dataFim = document.getElementById('dataFim');
       var printCabecalho = document.getElementById('printCabecalho');
+      var btnPdf = document.getElementById('btnPdf');
       var btnCopiar = document.getElementById('btnCopiar');
       var btnCsv = document.getElementById('btnCsv');
       var btnImprimir = document.getElementById('btnImprimir');
@@ -722,6 +727,48 @@
           btn.innerHTML = btn.dataset.original;
         }, 2000);
       }
+
+      /* ---------- PDF ---------- */
+
+      function nomeArquivoPdf(res, d) {
+        var cd = res.headers.get('Content-Disposition') || '';
+        var m = /filename="?([^";]+)"?/i.exec(cd);
+        if (m && m[1]) return m[1];
+        return d.ehDiaUnico
+          ? 'fechamento-' + slug(RESTAURANTE) + '-' + d.inicio + '.pdf'
+          : 'fechamento-' + slug(RESTAURANTE) + '-' + d.inicio + '-a-' + d.fim + '.pdf';
+      }
+
+      btnPdf.addEventListener('click', async function () {
+        if (!estado.dados) { toast('Aguarde o relatório carregar.', 'error'); return; }
+        if (btnPdf.disabled) return;
+        var d = estado.dados;
+        var original = btnPdf.innerHTML;
+        btnPdf.disabled = true;
+        btnPdf.innerHTML = '<span class="spinner" aria-hidden="true"></span> Gerando PDF...';
+        try {
+          var url = '/api/relatorios/pdf?inicio=' + encodeURIComponent(d.inicio) + '&fim=' + encodeURIComponent(d.fim);
+          var res = await window.apiFetch(url);
+          if (!res.ok) {
+            var err = await res.json().catch(function () { return {}; });
+            throw new Error(err.erro || 'Não foi possível gerar o PDF.');
+          }
+          var blob = await res.blob();
+          var nome = nomeArquivoPdf(res, d);
+          var link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = nome;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(function () { URL.revokeObjectURL(link.href); }, 1500);
+          toast('PDF gerado: ' + nome, 'success');
+        } catch (e) {
+          if (!(e && e.status === 401)) toast(e.message || 'Não foi possível gerar o PDF.', 'error');
+        }
+        btnPdf.disabled = false;
+        btnPdf.innerHTML = original;
+      });
 
       btnCopiar.addEventListener('click', function () {
         if (!estado.dados) { toast('Aguarde o relatório carregar.', 'error'); return; }

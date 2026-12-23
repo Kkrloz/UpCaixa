@@ -1,11 +1,11 @@
-<%- include('partials/head', { title: 'Cardápio' }) %>
+<%- include('partials/head', { title: 'Tabela de preços' }) %>
 <body>
   <%- include('partials/nav', { active: 'cardapio' }) %>
 
   <main class="container cardapio-page">
     <header class="pagina-header">
       <div>
-        <h1>Gerenciar Cardápio</h1>
+        <h1>Tabela de preços</h1>
         <p class="muted">Organize categorias, itens e preços usados no caixa.</p>
       </div>
       <a href="/" class="btn btn-secondary">Ir para o caixa</a>
@@ -70,6 +70,43 @@
         </select>
         <button type="submit">Adicionar</button>
       </form>
+    </section>
+
+    <section class="cardapio-section cardapio-dia" aria-labelledby="tituloCardapioDia">
+      <div class="cardapio-dia-head">
+        <h2 id="tituloCardapioDia">Cardápio do dia</h2>
+        <p>Gere uma imagem com os itens e preços de hoje para divulgar no WhatsApp ou nas redes sociais.</p>
+      </div>
+      <% var catsComItens = categorias.filter(function (c) { return c.itens.length > 0; }); %>
+      <% if (catsComItens.length === 0) { %>
+        <p class="empty-msg">Cadastre itens na tabela de preços para gerar o cardápio do dia.</p>
+      <% } else { %>
+        <div class="cardapio-dia-grid">
+          <div class="cardapio-dia-controles">
+            <h3>Incluir na imagem</h3>
+            <div class="cardapio-dia-chips" id="cardapioDiaChips" role="group" aria-label="Categorias incluídas no cardápio do dia">
+              <% catsComItens.forEach(function (cat) { %>
+                <label class="cardapio-dia-chip">
+                  <input type="checkbox" value="<%= cat.id %>" checked>
+                  <span><%= cat.nome %></span>
+                </label>
+              <% }) %>
+            </div>
+            <div class="cardapio-dia-acoes">
+              <button type="button" class="btn btn-primary" id="btnBaixarCardapio">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+                Baixar PNG
+              </button>
+            </div>
+            <p class="cardapio-dia-dica">A imagem é gerada no seu navegador com os dados atuais da tabela de preços e baixa em formato PNG, pronta para compartilhar.</p>
+          </div>
+          <div class="cardapio-dia-preview-wrap">
+            <div class="cardapio-dia-preview">
+              <canvas id="cardapioCanvas" width="1080" height="1350" role="img" aria-label="Prévia do cardápio do dia"></canvas>
+            </div>
+          </div>
+        </div>
+      <% } %>
     </section>
   </main>
 
@@ -283,5 +320,434 @@
       });
     })();
   </script>
+
+  <% if (catsComItens.length > 0) { %>
+  <script type="application/json" id="dadosCardapio"><%- JSON.stringify(dadosCardapio).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %></script>
+  <script>
+    /* ---------- Cardápio do dia: gerador de imagem PNG via Canvas ---------- */
+    (function () {
+      'use strict';
+
+      var canvas = document.getElementById('cardapioCanvas');
+      var btnBaixar = document.getElementById('btnBaixarCardapio');
+      var chips = document.getElementById('cardapioDiaChips');
+      var dadosEl = document.getElementById('dadosCardapio');
+      if (!canvas || !btnBaixar || !chips || !dadosEl) return;
+
+      var dados;
+      try { dados = JSON.parse(dadosEl.textContent); } catch (e) { return; }
+      if (!dados || !Array.isArray(dados.categorias)) return;
+
+      var ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      var W = 1080;
+      var MARGIN = 72;
+      var LARGURA_CONTEUDO = W - MARGIN * 2;
+      var ALTURA_HEADER = 236;
+      var TOPO_CONTEUDO = 300;
+      var COL_GAP = 54;
+      var ALT_CABECALHO = 58;
+      var ALT_LINHA = 36;
+      var ESPACO_ITEM = 10;
+      var ESPACO_BLOCO = 22;
+
+      var FONTE_SANS = '"Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif';
+      var FONTE_SERIF = 'Georgia, "Times New Roman", Times, serif';
+      var FONTE_TITULO = '700 84px ' + FONTE_SERIF;
+      var FONTE_OVERLINE = '700 24px ' + FONTE_SANS;
+      var FONTE_DATA = '500 27px ' + FONTE_SANS;
+      var FONTE_CAT = '700 25px ' + FONTE_SANS;
+      var FONTE_ITEM = '600 26px ' + FONTE_SANS;
+      var FONTE_PRECO = '700 26px ' + FONTE_SANS;
+      var FONTE_RODAPE = '500 23px ' + FONTE_SANS;
+      var FONTE_ASSINATURA = '600 19px ' + FONTE_SANS;
+      var FONTE_VAZIO = '600 28px ' + FONTE_SANS;
+
+      var CORES = {
+        fundo: '#fffaf2',
+        tinta: '#2a1c14',
+        suave: '#7b6a5d',
+        linha: '#e8dccb',
+        linhaClara: '#f3eadc',
+        accent: '#a83c2a',
+        gold: '#e6b35a',
+        creme: '#fff8ee',
+        cremeSuave: '#f3d9bd',
+        overline: '#f4cd8a',
+        rodape: '#a08b78'
+      };
+
+      function formatarPreco(valor) {
+        var n = Number(valor);
+        if (!isFinite(n)) n = 0;
+        var partes = n.toFixed(2).split('.');
+        var inteiro = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return 'R$ ' + inteiro + ',' + partes[1];
+      }
+
+      function caminhoRetangulo(x, y, w, h, r) {
+        var raio = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + raio, y);
+        ctx.arcTo(x + w, y, x + w, y + h, raio);
+        ctx.arcTo(x + w, y + h, x, y + h, raio);
+        ctx.arcTo(x, y + h, x, y, raio);
+        ctx.arcTo(x, y, x + w, y, raio);
+        ctx.closePath();
+      }
+
+      function quebrarLinhas(texto, larguraMax) {
+        var palavras = String(texto || '').trim().split(/\s+/).filter(Boolean);
+        if (palavras.length === 0) return [''];
+        var linhas = [];
+        var atual = '';
+
+        palavras.forEach(function (palavra) {
+          var teste = atual ? atual + ' ' + palavra : palavra;
+          if (ctx.measureText(teste).width <= larguraMax) {
+            atual = teste;
+            return;
+          }
+          if (atual) {
+            linhas.push(atual);
+            atual = '';
+          }
+          if (ctx.measureText(palavra).width <= larguraMax) {
+            atual = palavra;
+            return;
+          }
+          // Palavra maior que a coluna: quebra por caractere.
+          var resto = palavra;
+          while (resto.length > 0) {
+            var n = resto.length;
+            while (n > 1 && ctx.measureText(resto.slice(0, n)).width > larguraMax) n -= 1;
+            if (n < resto.length) {
+              linhas.push(resto.slice(0, n));
+              resto = resto.slice(n);
+            } else {
+              atual = resto;
+              resto = '';
+            }
+          }
+        });
+        if (atual) linhas.push(atual);
+        return linhas.length ? linhas : [''];
+      }
+
+      function cortarComReticencias(texto, larguraMax) {
+        var t = String(texto || '');
+        if (ctx.measureText(t).width <= larguraMax) return t;
+        while (t.length > 1 && ctx.measureText(t + '…').width > larguraMax) {
+          t = t.slice(0, -1);
+        }
+        return t.replace(/\s+$/, '') + '…';
+      }
+
+      function selecionadas() {
+        var marcados = {};
+        Array.prototype.forEach.call(chips.querySelectorAll('input[type="checkbox"]'), function (cb) {
+          if (cb.checked) marcados[cb.value] = true;
+        });
+        return dados.categorias
+          .filter(function (cat) {
+            return marcados[String(cat.id)] && Array.isArray(cat.itens) && cat.itens.length > 0;
+          })
+          .map(function (cat) {
+            return {
+              nome: cat.nome,
+              itens: cat.itens.map(function (it) {
+                return { nome: String(it.nome || ''), precoTxt: formatarPreco(it.preco) };
+              })
+            };
+          });
+      }
+
+      function medirBloco(cat, colW) {
+        ctx.save();
+        ctx.font = FONTE_PRECO;
+        var precoW = 0;
+        cat.itens.forEach(function (it) {
+          precoW = Math.max(precoW, ctx.measureText(it.precoTxt).width);
+        });
+        var nameW = Math.max(90, colW - precoW - 22);
+        ctx.font = FONTE_ITEM;
+        var itens = cat.itens.map(function (it) {
+          var linhas = quebrarLinhas(it.nome, nameW);
+          if (linhas.length > 3) {
+            linhas = linhas.slice(0, 3);
+            linhas[2] = cortarComReticencias(linhas[2], nameW);
+          }
+          return { linhas: linhas, precoTxt: it.precoTxt };
+        });
+        ctx.restore();
+        var alturaItens = itens.reduce(function (s, it) {
+          return s + it.linhas.length * ALT_LINHA + ESPACO_ITEM;
+        }, 0);
+        return {
+          nome: cat.nome,
+          itens: itens,
+          precoW: precoW,
+          altura: ALT_CABECALHO + alturaItens + ESPACO_BLOCO
+        };
+      }
+
+      function somarAlturas(blocos, ini, fim) {
+        var total = 0;
+        for (var i = ini; i < fim; i++) total += blocos[i].altura;
+        return total;
+      }
+
+      function desenharCabecalho() {
+        ctx.save();
+        ctx.fillStyle = CORES.accent;
+        ctx.fillRect(0, 0, W, ALTURA_HEADER);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, W, ALTURA_HEADER);
+        ctx.clip();
+        ctx.globalAlpha = 0.09;
+        ctx.fillStyle = CORES.gold;
+        ctx.beginPath();
+        ctx.arc(70, 40, 130, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(W - 70, 210, 160, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = CORES.gold;
+        ctx.fillRect(0, ALTURA_HEADER - 5, W, 5);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+
+        ctx.font = FONTE_OVERLINE;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '4px';
+        ctx.fillStyle = CORES.overline;
+        var nomeRest = String(dados.restaurante || 'Self Service Regional').toUpperCase();
+        while (nomeRest.length > 1 && ctx.measureText(nomeRest).width > LARGURA_CONTEUDO) {
+          nomeRest = nomeRest.slice(0, -1);
+        }
+        ctx.fillText(nomeRest, W / 2, 66);
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+        ctx.font = FONTE_TITULO;
+        ctx.fillStyle = CORES.creme;
+        ctx.fillText('Cardápio do Dia', W / 2, 152);
+
+        ctx.font = FONTE_DATA;
+        ctx.fillStyle = CORES.cremeSuave;
+        ctx.fillText(String(dados.dataLonga || ''), W / 2, 200);
+        ctx.restore();
+      }
+
+      function desenharBloco(bloco, x, y, colW) {
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+
+        ctx.fillStyle = CORES.gold;
+        caminhoRetangulo(x, y + 4, 5, 22, 2.5);
+        ctx.fill();
+
+        ctx.font = FONTE_CAT;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '1.4px';
+        var nomeOriginal = String(bloco.nome || '').toUpperCase();
+        ctx.fillStyle = CORES.accent;
+        ctx.fillText(cortarComReticencias(nomeOriginal, colW - 18), x + 16, y + 23);
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+
+        ctx.strokeStyle = CORES.linha;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y + 40);
+        ctx.lineTo(x + colW, y + 40);
+        ctx.stroke();
+
+        var yy = y + ALT_CABECALHO;
+        bloco.itens.forEach(function (item) {
+          var base = yy + 26;
+
+          ctx.font = FONTE_PRECO;
+          ctx.textAlign = 'right';
+          ctx.fillStyle = CORES.accent;
+          ctx.fillText(item.precoTxt, x + colW, base);
+
+          ctx.font = FONTE_ITEM;
+          ctx.textAlign = 'left';
+          ctx.fillStyle = CORES.tinta;
+          ctx.fillText(item.linhas[0], x, base);
+
+          var nomeW = ctx.measureText(item.linhas[0]).width;
+          var inicio = x + nomeW + 10;
+          var fim = x + colW - bloco.precoW - 10;
+          if (fim - inicio >= 26) {
+            ctx.save();
+            ctx.strokeStyle = CORES.linha;
+            ctx.lineWidth = 2.4;
+            ctx.lineCap = 'round';
+            ctx.setLineDash([1, 8]);
+            ctx.beginPath();
+            ctx.moveTo(inicio, base - 5);
+            ctx.lineTo(fim, base - 5);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          for (var li = 1; li < item.linhas.length; li++) {
+            ctx.fillStyle = CORES.suave;
+            ctx.fillText(item.linhas[li], x, base + li * ALT_LINHA);
+          }
+
+          yy += item.linhas.length * ALT_LINHA + ESPACO_ITEM;
+        });
+
+        ctx.restore();
+        return y + bloco.altura;
+      }
+
+      function desenharVazio(topoY, altura) {
+        ctx.save();
+        ctx.fillStyle = '#fff3e4';
+        ctx.strokeStyle = CORES.linha;
+        ctx.lineWidth = 2;
+        caminhoRetangulo(MARGIN, topoY + 16, LARGURA_CONTEUDO, altura - 32, 22);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = CORES.suave;
+        ctx.font = FONTE_VAZIO;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Selecione ao menos uma categoria', W / 2, topoY + altura / 2 - 18);
+        ctx.fillText('para montar o cardápio do dia.', W / 2, topoY + altura / 2 + 20);
+        ctx.restore();
+      }
+
+      function desenharRodape(yLinha) {
+        ctx.save();
+        ctx.strokeStyle = CORES.linha;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(MARGIN, yLinha);
+        ctx.lineTo(W - MARGIN, yLinha);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(W / 2, yLinha);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = CORES.gold;
+        ctx.fillRect(-6, -6, 12, 12);
+        ctx.restore();
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+        ctx.font = FONTE_RODAPE;
+        ctx.fillStyle = CORES.suave;
+        ctx.fillText('Valores em reais · Sujeito à disponibilidade do dia', W / 2, yLinha + 46);
+        ctx.font = FONTE_ASSINATURA;
+        ctx.fillStyle = CORES.rodape;
+        ctx.fillText('Gerado com UpCaixa', W / 2, yLinha + 76);
+        ctx.restore();
+      }
+
+      function renderizar() {
+        var cats = selecionadas();
+        var temItens = cats.length > 0;
+        btnBaixar.disabled = !temItens;
+
+        var totalItens = cats.reduce(function (s, c) { return s + c.itens.length; }, 0);
+        var duasColunas = cats.length >= 2 && totalItens >= 4;
+        var colW = duasColunas ? (LARGURA_CONTEUDO - COL_GAP) / 2 : LARGURA_CONTEUDO;
+        var blocos = cats.map(function (cat) { return medirBloco(cat, colW); });
+
+        var colunas = [blocos];
+        var alturaConteudo = somarAlturas(blocos, 0, blocos.length);
+
+        if (duasColunas) {
+          var melhor = 1;
+          var melhorAltura = Infinity;
+          for (var k = 1; k < blocos.length; k++) {
+            var h1 = somarAlturas(blocos, 0, k);
+            var h2 = somarAlturas(blocos, k, blocos.length);
+            var maior = Math.max(h1, h2);
+            if (maior < melhorAltura) {
+              melhorAltura = maior;
+              melhor = k;
+            }
+          }
+          colunas = [blocos.slice(0, melhor), blocos.slice(melhor)];
+          alturaConteudo = melhorAltura;
+        }
+
+        if (!temItens) alturaConteudo = 260;
+
+        var yLinha = TOPO_CONTEUDO + alturaConteudo + 36;
+        var H = yLinha + 102;
+        canvas.width = W;
+        canvas.height = H;
+
+        ctx.fillStyle = CORES.fundo;
+        ctx.fillRect(0, 0, W, H);
+
+        desenharCabecalho();
+
+        if (!temItens) {
+          desenharVazio(TOPO_CONTEUDO, alturaConteudo);
+        } else {
+          colunas.forEach(function (coluna, idx) {
+            var x = MARGIN + idx * (colW + COL_GAP);
+            var y = TOPO_CONTEUDO;
+            coluna.forEach(function (bloco) {
+              y = desenharBloco(bloco, x, y, colW);
+            });
+          });
+        }
+
+        desenharRodape(yLinha);
+      }
+
+      function baixar() {
+        if (btnBaixar.disabled) return;
+        var nome = 'cardapio-do-dia-' + (dados.hoje || 'hoje') + '.png';
+
+        function salvar(url, revogar) {
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = nome;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          if (revogar) {
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          }
+          window.upcaixa.toast('Cardápio do dia baixado!', 'success');
+        }
+
+        if (canvas.toBlob) {
+          canvas.toBlob(function (blob) {
+            if (!blob) {
+              window.upcaixa.toast('Não foi possível gerar a imagem.', 'error');
+              return;
+            }
+            salvar(URL.createObjectURL(blob), true);
+          }, 'image/png');
+        } else {
+          try {
+            salvar(canvas.toDataURL('image/png'), false);
+          } catch (e) {
+            window.upcaixa.toast('Não foi possível gerar a imagem.', 'error');
+          }
+        }
+      }
+
+      chips.addEventListener('change', renderizar);
+      btnBaixar.addEventListener('click', baixar);
+
+      renderizar();
+    })();
+  </script>
+  <% } %>
 </body>
 </html>

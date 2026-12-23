@@ -1,8 +1,14 @@
 const { Router } = require('express');
 const prisma = require('../db');
 const { requireAuth } = require('../middleware/auth');
-const { hojeStr, somarDias, validarData, tzDoServidor, diferencaEmDias } = require('../lib/datas');
-const { FORMAS_PAGAMENTO_SAIDA, CATEGORIAS_SUGERIDAS } = require('../lib/saidas');
+const { restauranteNome } = require('../lib/config');
+const { hojeStr, somarDias, validarData, tzDoServidor, diferencaEmDias, formatarData, formatarDataLonga } = require('../lib/datas');
+const {
+  FORMAS_PAGAMENTO_SAIDA,
+  CATEGORIAS_SUGERIDAS,
+  serializarSaida,
+  resumirSaidas
+} = require('../lib/saidas');
 
 const router = Router();
 
@@ -14,11 +20,32 @@ router.get(
   '/',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const categorias = await prisma.categoria.findMany({
-      include: { itens: true },
-      orderBy: { id: 'asc' }
+    const hoje = hojeStr();
+    const dataHojeUTC = new Date(`${hoje}T00:00:00.000Z`);
+    const [categorias, saidasRows] = await Promise.all([
+      prisma.categoria.findMany({
+        include: { itens: true },
+        orderBy: { id: 'asc' }
+      }),
+      prisma.saida.findMany({
+        where: { data: dataHojeUTC },
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }]
+      })
+    ]);
+    const saidasHoje = saidasRows.map(serializarSaida);
+    const resumoSaidas = resumirSaidas(saidasRows);
+    res.render('caixa', {
+      categorias,
+      active: 'caixa',
+      title: 'Caixa',
+      hoje,
+      hojeFormatado: formatarData(hoje),
+      saidasHoje,
+      totalSaidasHoje: resumoSaidas.total,
+      quantidadeSaidasHoje: resumoSaidas.quantidade,
+      formasPagamentoSaida: FORMAS_PAGAMENTO_SAIDA,
+      categoriasSugeridas: CATEGORIAS_SUGERIDAS
     });
-    res.render('caixa', { categorias, active: 'caixa', title: 'Caixa' });
   })
 );
 
@@ -30,7 +57,28 @@ router.get(
       include: { itens: true },
       orderBy: { id: 'asc' }
     });
-    res.render('cardapio', { categorias, active: 'cardapio', title: 'Cardápio' });
+    const hoje = hojeStr();
+    res.render('cardapio', {
+      categorias,
+      active: 'cardapio',
+      title: 'Tabela de preços',
+      hoje,
+      dataLonga: formatarDataLonga(hoje),
+      dadosCardapio: {
+        restaurante: restauranteNome(),
+        hoje,
+        dataLonga: formatarDataLonga(hoje),
+        dataCurta: formatarData(hoje),
+        categorias: categorias.map((cat) => ({
+          id: cat.id,
+          nome: cat.nome,
+          itens: cat.itens.map((item) => ({
+            nome: item.nome,
+            preco: Number(item.preco)
+          }))
+        }))
+      }
+    });
   })
 );
 

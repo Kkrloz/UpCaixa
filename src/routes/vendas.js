@@ -72,7 +72,7 @@ router.post('/', async (req, res, next) => {
 
     for (const id of ids) {
       if (!porId.has(id)) {
-        return res.status(400).json({ erro: `Item ${id} não encontrado no cardápio.` });
+        return res.status(400).json({ erro: `Item ${id} não encontrado na tabela de preços.` });
       }
     }
 

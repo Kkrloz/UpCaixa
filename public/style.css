@@ -1072,6 +1072,262 @@ textarea:focus-visible {
   min-height: 0;
 }
 
+/* Painel de saídas do dia à esquerda do caixa */
+.saidas-caixa {
+  width: 304px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.saidas-caixa-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.saidas-caixa-head-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.saidas-caixa-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+
+.saidas-caixa-head h2::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  background: var(--danger);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='M5 12l7-7 7 7'/%3E%3Ccircle cx='12' cy='21' r='0.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='M5 12l7-7 7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.saidas-caixa-data {
+  margin: 2px 0 0 26px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.saidas-caixa-gerenciar {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  transition: background 0.15s, color 0.15s;
+}
+
+.saidas-caixa-gerenciar:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+[data-theme="dark"] .saidas-caixa-gerenciar:hover { color: #0b1220; }
+
+.saidas-caixa-resumo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+}
+
+.saidas-caixa-rotulo {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.saidas-caixa-total {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--danger);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.saidas-caixa-qtd {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.saidas-caixa-toggle {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.saida-rapida {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+
+.saida-rapida input,
+.saida-rapida select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+}
+
+.saida-rapida-linha {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.saida-rapida-linha > * { flex: 1; min-width: 0; }
+
+.saida-rapida-linha .saida-rapida-valor { flex: 1.15; }
+
+.saida-rapida-linha .saida-rapida-btn {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  font-size: 0.84rem;
+}
+
+.saidas-caixa-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-height: 56px;
+}
+
+.saidas-caixa-vazio {
+  margin: 0;
+  padding: 14px 8px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+}
+
+.saida-caixa-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.saida-caixa-item:hover { border-color: var(--border-strong, var(--danger-border)); }
+
+.saida-caixa-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.saida-caixa-desc {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saida-caixa-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saida-caixa-valor {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--danger);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.saida-caixa-remover {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.saida-caixa-remover:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.saida-caixa-remover:disabled { opacity: 0.5; cursor: default; }
+
+.saidas-caixa-rodape {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-light);
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.saidas-caixa-rodape:hover { text-decoration: underline; }
+
 .itens-panel {
   flex: 1;
   min-width: 0;
@@ -1569,6 +1825,113 @@ textarea:focus-visible {
   background: var(--danger);
   color: #fff;
   border-color: var(--danger);
+}
+
+/* ---------- 9b. Cardápio do dia (gerador de imagem) ---------- */
+.cardapio-dia-head { margin-bottom: 16px; }
+
+.cardapio-dia-head p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.cardapio-dia-grid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.cardapio-dia-controles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cardapio-dia-controles h3 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.cardapio-dia-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cardapio-dia-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.cardapio-dia-chip:hover { border-color: var(--primary); }
+
+.cardapio-dia-chip input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.cardapio-dia-chip:has(input:checked) {
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--text);
+}
+
+.cardapio-dia-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cardapio-dia-dica {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin: 0;
+}
+
+.cardapio-dia-preview-wrap { min-width: 0; }
+
+.cardapio-dia-preview {
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 20% 10%, rgba(168, 60, 42, 0.10), transparent 45%),
+    radial-gradient(circle at 85% 90%, rgba(230, 179, 90, 0.16), transparent 45%),
+    var(--surface-soft);
+  border: 1px solid var(--border);
+  display: flex;
+  justify-content: center;
+}
+
+.cardapio-dia-preview canvas {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(42, 28, 20, 0.22);
+  background: #fffaf2;
 }
 
 /* ---------- 10. Saídas ---------- */
@@ -2445,6 +2808,9 @@ th {
 /* Tablet */
 @media (max-width: 1024px) {
   .carrinho-panel { width: 310px; padding: 14px; }
+  .saidas-caixa { width: 268px; padding: 12px; }
+  .saida-rapida-linha { flex-wrap: wrap; }
+  .saida-rapida-linha .saida-rapida-btn { flex: 1 1 100%; }
   .carrinho-total { font-size: 1.45rem; }
   .pagamento-btn { padding: 12px 8px; font-size: 0.8rem; }
   .categoria-items { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
@@ -2455,6 +2821,8 @@ th {
 
 @media (max-width: 900px) {
   .saidas-layout { grid-template-columns: 1fr; }
+  .cardapio-dia-grid { grid-template-columns: 1fr; }
+  .cardapio-dia-preview canvas { max-width: 460px; }
   .saida-form-card { position: static; }
   .rel-grid { grid-template-columns: 1fr; }
   .login-shell { grid-template-columns: 1fr; max-width: 520px; }
@@ -2499,6 +2867,33 @@ th {
   /* Caixa empilhado no mobile/tablet estreito */
   .caixa-layout { flex-direction: column; height: auto; min-height: calc(100vh - var(--topbar-h)); }
   .itens-panel { height: 52vh; min-height: 300px; }
+
+  /* Saídas do dia viram um cartão compacto e expansível acima dos itens */
+  .saidas-caixa {
+    width: 100%;
+    flex-shrink: 0;
+    padding: 10px 12px;
+    gap: 8px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    overflow: visible;
+  }
+  .saidas-caixa-head { align-items: center; }
+  .saidas-caixa-toggle { display: inline-flex; }
+  .saidas-caixa-resumo {
+    flex-direction: row;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 8px 10px;
+  }
+  .saidas-caixa-total { font-size: 1.08rem; margin-left: auto; }
+  .saidas-caixa:not(.aberto) .saida-rapida,
+  .saidas-caixa:not(.aberto) .saidas-caixa-lista,
+  .saidas-caixa:not(.aberto) .saidas-caixa-rodape { display: none; }
+  .saidas-caixa-lista { max-height: 220px; overflow-y: auto; flex: none; }
+  .saida-rapida-linha .saida-rapida-btn { flex: 0 0 auto; }
+  .saidas-caixa-rodape { margin-top: 0; }
   .carrinho-panel { width: 100%; border-left: none; border-top: 2px solid var(--border); }
   .cart-toggle-mobile { display: block; }
 }
@@ -2544,7 +2939,8 @@ th {
   .login-title { font-size: 1.35rem; }
 
   /* Caixa: carrinho em tela cheia + toggle fixo sempre que houver itens */
-  .itens-panel { height: calc(100vh - var(--topbar-h) - 58px); min-height: 260px; }
+  .saida-rapida-linha { flex-wrap: nowrap; }
+  .itens-panel { height: calc(100vh - var(--topbar-h) - 58px - 128px); min-height: 260px; }
   .categoria-tabs { padding: 5px 5px 0; gap: 2px; }
   .categoria-tab { padding: 8px 11px; font-size: 0.76rem; }
   .categoria-items { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 5px; }

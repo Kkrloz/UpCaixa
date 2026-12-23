@@ -1,6 +1,6 @@
 <div align="center">
   <h1>UpCaixa · Self Service Regional</h1>
-  <p><strong>Sistema web de frente de caixa para restaurantes: venda, cardápio, saídas do dia e fechamento de caixa.</strong></p>
+  <p><strong>Sistema web de frente de caixa para restaurantes: venda, tabela de preços, cardápio do dia, saídas do dia e fechamento de caixa em PDF.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/Node.js-20-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js 20">
@@ -21,10 +21,11 @@ O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Pri
 ### Funcionalidades
 
 - **Login seguro** — e-mail e senha do restaurante (`LOGIN_EMAIL` e `LOGIN_SENHA`), sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
-- **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido.
-- **Cardápio** — CRUD de categorias e itens com modal acessível.
+- **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido. À esquerda da tela fica o painel **Saídas do dia**, com total gasto, lista de lançamentos, exclusão e formulário rápido para lançar uma saída sem sair do caixa (no mobile vira um cartão recolhível).
+- **Tabela de preços** — CRUD de categorias e itens com modal acessível (rota `/cardapio`, rótulo visível “Tabela de preços”).
+- **Cardápio do dia (PNG)** — na Tabela de preços, gere uma imagem pronta para divulgar no WhatsApp/redes sociais com os itens e preços de hoje. Dá para escolher as categorias, a prévia é desenhada em `<canvas>` (1080 px de largura, paleta quente, uma ou duas colunas conforme o conteúdo) e o botão **Baixar PNG** salva `cardapio-do-dia-AAAA-MM-DD.png` direto no navegador.
 - **Saídas do dia** — registro de compras/despesas (descrição, valor, data, categoria, forma de pagamento, observação), edição, exclusão, filtro Hoje/Ontem/data e cards de resumo.
-- **Relatórios / fechamento de caixa** — fechamento do dia (faturamento, saídas, resultado, margem, ticket médio, vendas por forma, conferência de dinheiro, itens mais vendidos, saídas por categoria) e visão por período com evolução por dia; copiar resumo para WhatsApp, exportar CSV e imprimir.
+- **Relatórios / fechamento de caixa** — fechamento do dia (faturamento, saídas, resultado, margem, ticket médio, vendas por forma, conferência de dinheiro, itens mais vendidos, saídas por categoria) e visão por período com evolução por dia; **Baixar PDF** (`GET /api/relatorios/pdf?inicio=&fim=`) gera no servidor um PDF A4 caprichado com cabeçalho da marca, cards de resumo, gráficos de barras, tabelas de itens/saídas, resumo diário, detalhamento de vendas e paginação “Página X de Y”; além de copiar resumo para WhatsApp, exportar CSV e imprimir.
 - **Fuso horário** — `TIMEZONE` (padrão `America/Fortaleza`) via `luxon`, corrigindo o bug de vendas da noite caírem no dia seguinte.
 - **Tema claro/escuro**, layout responsivo (360 px a 1440 px), acessibilidade e CSS de impressão.
 
@@ -39,6 +40,7 @@ O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Pri
 | Banco | PostgreSQL (Supabase) + Prisma 5 |
 | Sessão | `cookie-session` (cookie assinado, stateless) |
 | Datas | `luxon` |
+| PDF | `pdfkit` |
 | Frontend | EJS + CSS próprio + JS puro (`public/app.js`) |
 | Testes | `node:test` + `node:assert/strict` |
 | Deploy | Vercel |
@@ -73,7 +75,7 @@ npm run dev               # http://localhost:3000
 npm test
 ```
 
-Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
+Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`, `test/pdfRelatorio.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
 
 ---
 
@@ -228,7 +230,7 @@ Em outro terminal:
 BASE_URL=http://127.0.0.1:3100 LOGIN_EMAIL="admin@restaurante.com" LOGIN_SENHA="sua-senha" node test/smoke.integration.js
 ```
 
-O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com e-mail e senha + CSRF (403 sem token, 401 senha/e-mail errados, 302 sucesso), CRUD de saída com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, páginas autenticadas, redirect seguro, logout via POST e rate limit.
+O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com e-mail e senha + CSRF (403 sem token, 401 senha/e-mail errados, 302 sucesso), CRUD de saída com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, PDF do relatório (`/api/relatorios/pdf`), páginas autenticadas (Caixa com painel de saídas, Tabela de preços com Cardápio do dia, Relatórios com Baixar PDF), redirect seguro, logout via POST e rate limit.
 
 ---
 
@@ -246,11 +248,12 @@ src/
   lib/datas.js                          datas/fuso com Luxon
   lib/saidas.js                         validação/serialização/resumo de saídas
   lib/relatorio.js                      agregações puras do relatório + formato legado
+  lib/pdfRelatorio.js                   geração do PDF do relatório com pdfkit
   middleware/auth.js                    requireAuth, guard de API + CSRF, redirect seguro
   routes/auth.js                        login/logout
-  routes/pages.js                       /, /cardapio, /saidas, /relatorios
+  routes/pages.js                       /, /cardapio (Tabela de preços + Cardápio do dia), /saidas, /relatorios
   routes/saidas.js                      GET/POST/PUT/DELETE /api/saidas
-  routes/relatorios.js                  GET /api/relatorios
+  routes/relatorios.js                  GET /api/relatorios e /api/relatorios/pdf
   routes/vendas.js                      vendas + /api/vendas/relatorio (legado)
   routes/categorias.js, itens.js, ping.js
   views/                                partials/head.ejs, partials/nav.ejs, login, caixa, cardapio, saidas, relatorios
@@ -259,7 +262,7 @@ public/
   theme.js                              tema claro/escuro (data-theme)
   style.css                             design system, temas, responsivo, impressão
 test/
-  datas.test.js, relatorio.test.js, saidas.test.js
+  datas.test.js, relatorio.test.js, saidas.test.js, pdfRelatorio.test.js
   smoke.integration.js                  smoke test autenticado (opcional, requer banco)
 vercel.json
 .env.example
@@ -287,6 +290,7 @@ Todas as rotas `/api/*` exigem sessão (401 sem login) e CSRF em métodos não-G
 | PUT | `/api/saidas/:id` | Atualiza saída. |
 | DELETE | `/api/saidas/:id` | Exclui saída. |
 | GET | `/api/relatorios?inicio&fim` | Fechamento/relatório completo (resumo, formas, saídas, itens, por dia, vendas, saídas). |
+| GET | `/api/relatorios/pdf?inicio&fim` | Baixa o relatório do período em PDF A4 (`Content-Disposition: attachment`). Valida o período (máx. 366 dias). |
 
 Contrato detalhado em `docs/PLANO.md` (seção 8).
 
