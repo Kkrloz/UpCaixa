@@ -3,7 +3,7 @@
   "buildCommand": "npm run vercel-build",
   "functions": {
     "src/app.js": {
-      "includeFiles": "src/views/**"
+      "includeFiles": "{src/views/**,node_modules/pdfkit/js/standard-fonts/**}"
     }
   }
 }
