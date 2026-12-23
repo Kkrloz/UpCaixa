@@ -655,6 +655,7 @@ img {
 }
 
 input[type="text"],
+input[type="email"],
 input[type="password"],
 input[type="date"],
 input[type="number"],
@@ -1018,6 +1019,10 @@ textarea:focus-visible {
   padding: 12px 46px 12px 40px !important;
   font-size: 1rem !important;
   background: var(--surface-soft) !important;
+}
+
+.login-input--email {
+  padding-right: 14px !important;
 }
 
 .login-senha-toggle {

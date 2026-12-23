@@ -3,19 +3,20 @@
  *
  * Pré-requisitos:
  *   - servidor rodando (ex.: PORT=3100 npm run dev) apontando para um banco de TESTE
- *   - BASE_URL e SENHA_CAIXA no ambiente
+ *   - BASE_URL, LOGIN_EMAIL e LOGIN_SENHA no ambiente
  *
  * Uso:
- *   BASE_URL=http://127.0.0.1:3100 SENHA_CAIXA="sua-senha" node test/smoke.integration.js
+ *   BASE_URL=http://127.0.0.1:3100 LOGIN_EMAIL="admin@restaurante.com" LOGIN_SENHA="sua-senha" node test/smoke.integration.js
  *
  * Este arquivo NÃO é executado por `npm test` (o glob é test/*.test.js).
  */
 const assert = require('node:assert/strict');
 
 const BASE = (process.env.BASE_URL || 'http://127.0.0.1:3100').replace(/\/$/, '');
-const SENHA = process.env.SENHA_CAIXA;
+const EMAIL = process.env.LOGIN_EMAIL || 'admin@restaurante.com';
+const SENHA = process.env.LOGIN_SENHA;
 if (!SENHA) {
-  console.error('Defina SENHA_CAIXA no ambiente.');
+  console.error('Defina LOGIN_SENHA no ambiente.');
   process.exit(1);
 }
 
@@ -118,7 +119,7 @@ async function main() {
   res = await req('/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `senha=${encodeURIComponent(SENHA)}&redirect=%2F`
+    body: `email=${encodeURIComponent(EMAIL)}&senha=${encodeURIComponent(SENHA)}&redirect=%2F`
   });
   assert.equal(res.status, 403);
   ok('POST /login sem CSRF retorna 403');
@@ -127,20 +128,32 @@ async function main() {
   res = await req('/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `_csrf=${csrfAnon}&senha=senha-errada-xyz&redirect=%2Fsaidas`
+    body: `_csrf=${csrfAnon}&email=${encodeURIComponent(EMAIL)}&senha=senha-errada-xyz&redirect=%2Fsaidas`
   });
   assert.equal(res.status, 401);
   loginHtml = await res.text();
-  assert.match(loginHtml, /Senha incorreta/);
+  assert.match(loginHtml, /E-mail ou senha incorretos/);
   assert.match(loginHtml, /name="redirect" value="\/saidas"/);
   ok('login com senha errada retorna 401 e preserva redirect');
 
-  // 7. Senha correta -> 302 + sessão autenticada + rotação de CSRF
-  const csrfAtual = extrairCsrf(loginHtml) || csrfAnon;
+  // 6b. E-mail errado com senha correta -> 401
+  const csrfAposSenhaErrada = extrairCsrf(loginHtml) || csrfAnon;
   res = await req('/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `_csrf=${csrfAtual}&senha=${encodeURIComponent(SENHA)}&redirect=%2Fsaidas&lembrar=1`
+    body: `_csrf=${csrfAposSenhaErrada}&email=outro%40restaurante.com&senha=${encodeURIComponent(SENHA)}&redirect=%2Fsaidas`
+  });
+  assert.equal(res.status, 401);
+  loginHtml = await res.text();
+  assert.match(loginHtml, /E-mail ou senha incorretos/);
+  ok('login com e-mail errado retorna 401');
+
+  // 7. E-mail e senha corretos -> 302 + sessão autenticada + rotação de CSRF
+  const csrfAtual = extrairCsrf(loginHtml) || csrfAposSenhaErrada;
+  res = await req('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: `_csrf=${csrfAtual}&email=${encodeURIComponent(EMAIL)}&senha=${encodeURIComponent(SENHA)}&redirect=%2Fsaidas&lembrar=1`
   });
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), '/saidas');
@@ -384,7 +397,7 @@ async function main() {
     res = await req('/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `_csrf=${csrfRl}&senha=errada-${i}&redirect=%2F`
+      body: `_csrf=${csrfRl}&email=${encodeURIComponent(EMAIL)}&senha=errada-${i}&redirect=%2F`
     });
     ultimoStatus = res.status;
     assert.equal(res.status, 401, 'tentativa ' + (i + 1));
@@ -392,7 +405,7 @@ async function main() {
   res = await req('/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: `_csrf=${csrfRl}&senha=errada-final&redirect=%2F`
+    body: `_csrf=${csrfRl}&email=${encodeURIComponent(EMAIL)}&senha=errada-final&redirect=%2F`
   });
   assert.equal(res.status, 429);
   ok('rate limit bloqueia após 10 falhas (429)');

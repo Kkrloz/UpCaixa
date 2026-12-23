@@ -1,5 +1,6 @@
 const RESTAURANTE_PADRAO = 'Self Service Regional';
 const TIMEZONE_PADRAO = 'America/Fortaleza';
+const LOGIN_EMAIL_PADRAO = 'admin@restaurante.com';
 
 function isProduction() {
   return process.env.NODE_ENV === 'production';
@@ -13,6 +14,20 @@ function restauranteNome() {
 function timezone() {
   const tz = (process.env.TIMEZONE || '').trim();
   return tz || TIMEZONE_PADRAO;
+}
+
+function normalizarEmail(valor) {
+  return typeof valor === 'string' ? valor.trim().toLowerCase() : '';
+}
+
+function loginEmail() {
+  const email = normalizarEmail(process.env.LOGIN_EMAIL);
+  return email || LOGIN_EMAIL_PADRAO;
+}
+
+function loginSenha() {
+  // LOGIN_SENHA é a variável oficial; SENHA_CAIXA é aceita como fallback legado.
+  return process.env.LOGIN_SENHA || process.env.SENHA_CAIXA || '';
 }
 
 function sessionSecret() {
@@ -30,8 +45,12 @@ function sessionSecret() {
 module.exports = {
   RESTAURANTE_PADRAO,
   TIMEZONE_PADRAO,
+  LOGIN_EMAIL_PADRAO,
   isProduction,
   restauranteNome,
   timezone,
+  normalizarEmail,
+  loginEmail,
+  loginSenha,
   sessionSecret
 };

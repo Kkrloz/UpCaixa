@@ -6,6 +6,7 @@ const {
   validarCsrf,
   redirectSeguro
 } = require('../middleware/auth');
+const { loginEmail, loginSenha, normalizarEmail } = require('../lib/config');
 
 const router = Router();
 
@@ -67,6 +68,7 @@ function renderLogin(req, res, status, dados) {
     info: dados.info || null,
     redirect: dados.redirect || '/',
     lembrar: Boolean(dados.lembrar),
+    email: dados.email || '',
     restaurante: res.locals.restaurante
   });
 }
@@ -75,7 +77,7 @@ router.get('/login', (req, res) => {
   const destino = redirectSeguro(req.query.redirect);
   if (estaAutenticado(req)) return res.redirect(destino);
   const info = req.query.logout === '1' ? 'Você saiu com segurança.' : null;
-  renderLogin(req, res, 200, { info, redirect: destino, lembrar: false });
+  renderLogin(req, res, 200, { info, redirect: destino, lembrar: false, email: '' });
 });
 
 router.post('/login', (req, res) => {
@@ -83,12 +85,14 @@ router.post('/login', (req, res) => {
   const destino = redirectSeguro(body.redirect);
   const lembrar = body.lembrar === '1' || body.lembrar === 'on' || body.lembrar === true;
   const ip = ipDe(req);
+  const emailInformado = normalizarEmail(body.email);
 
   if (!validarCsrf(req)) {
     return renderLogin(req, res, 403, {
       erro: 'Sessão expirada. Recarregue a página e tente novamente.',
       redirect: destino,
-      lembrar
+      lembrar,
+      email: emailInformado
     });
   }
 
@@ -98,27 +102,34 @@ router.post('/login', (req, res) => {
     return renderLogin(req, res, 429, {
       erro: `Muitas tentativas de login. Tente novamente em ${minutos} minuto(s).`,
       redirect: destino,
-      lembrar
+      lembrar,
+      email: emailInformado
     });
   }
 
-  const senhaCorreta = process.env.SENHA_CAIXA;
-  if (!senhaCorreta) {
-    console.error('SENHA_CAIXA não configurada.');
+  const emailCorreto = loginEmail();
+  const senhaCorreta = loginSenha();
+  if (!emailCorreto || !senhaCorreta) {
+    console.error('LOGIN_EMAIL/LOGIN_SENHA não configurados.');
     return renderLogin(req, res, 500, {
       erro: 'Erro de configuração do servidor. Tente novamente mais tarde.',
       redirect: destino,
-      lembrar
+      lembrar,
+      email: emailInformado
     });
   }
 
   const senhaInformada = typeof body.senha === 'string' ? body.senha : '';
-  if (!senhaInformada || !timingSafeEqualStr(senhaInformada, senhaCorreta)) {
+  // As duas comparações são sempre executadas para não revelar qual campo falhou pelo tempo de resposta.
+  const emailOk = timingSafeEqualStr(emailInformado, emailCorreto);
+  const senhaOk = timingSafeEqualStr(senhaInformada, senhaCorreta);
+  if (!(emailOk && senhaOk)) {
     registrarFalha(ip);
     return renderLogin(req, res, 401, {
-      erro: 'Senha incorreta. Confira e tente novamente.',
+      erro: 'E-mail ou senha incorretos. Confira e tente novamente.',
       redirect: destino,
-      lembrar
+      lembrar,
+      email: emailInformado
     });
   }
 

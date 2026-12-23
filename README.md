@@ -20,7 +20,7 @@ O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Pri
 
 ### Funcionalidades
 
-- **Login seguro** — senha única (`SENHA_CAIXA`), sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
+- **Login seguro** — e-mail e senha do restaurante (`LOGIN_EMAIL` e `LOGIN_SENHA`), sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
 - **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido.
 - **Cardápio** — CRUD de categorias e itens com modal acessível.
 - **Saídas do dia** — registro de compras/despesas (descrição, valor, data, categoria, forma de pagamento, observação), edição, exclusão, filtro Hoje/Ontem/data e cards de resumo.
@@ -85,7 +85,8 @@ Copie `.env.example` para `.env` (nunca commite o `.env`).
 |---|---|---|
 | `DATABASE_URL` | Sim | Conexão de runtime pelo **pooler do Supabase** em transaction mode (porta 6543, `?pgbouncer=true&connection_limit=1`). |
 | `DIRECT_URL` | Sim | Conexão do **pooler em session mode** / direta (porta 5432), usada por `prisma migrate deploy`. |
-| `SENHA_CAIXA` | Sim | Senha única de acesso ao sistema. |
+| `LOGIN_EMAIL` | Não | E-mail de acesso do restaurante. Padrão: `admin@restaurante.com`. |
+| `LOGIN_SENHA` | Sim | Senha de acesso do restaurante (comparada em tempo constante; nunca commite). `SENHA_CAIXA` ainda é aceita como fallback legado se `LOGIN_SENHA` não existir. |
 | `SESSION_SECRET` | Sim em produção | String aleatória longa (ex.: `openssl rand -hex 32`) para assinar o cookie de sessão. Em produção a aplicação falha cedo se estiver ausente. |
 | `RESTAURANTE_NOME` | Não | Nome exibido na interface. Padrão: `Self Service Regional`. |
 | `TIMEZONE` | Não | Fuso IANA usado nos limites do dia. Padrão: `America/Fortaleza`. |
@@ -149,8 +150,9 @@ Cadastre em **Project Settings → Environment Variables** (produção, preview 
 
 - `DATABASE_URL` — pooler do Supabase na porta 6543 (`?pgbouncer=true&connection_limit=1`)
 - `DIRECT_URL` — pooler em session mode na porta 5432
-- `SENHA_CAIXA`
-- `SESSION_SECRET`
+- `LOGIN_EMAIL` — e-mail de acesso (padrão `admin@restaurante.com`)
+- `LOGIN_SENHA` — senha de acesso (obrigatória)
+- `SESSION_SECRET` — segredo do cookie de sessão
 - `RESTAURANTE_NOME` (opcional)
 - `TIMEZONE` (opcional)
 
@@ -170,7 +172,8 @@ npx vercel@latest link           # vincula o projeto (crie ou escolha o projeto)
 # cadastre as variáveis (ou faça pelo painel):
 npx vercel@latest env add DATABASE_URL production
 npx vercel@latest env add DIRECT_URL production
-npx vercel@latest env add SENHA_CAIXA production
+npx vercel@latest env add LOGIN_EMAIL production
+npx vercel@latest env add LOGIN_SENHA production
 npx vercel@latest env add SESSION_SECRET production
 npx vercel@latest env add RESTAURANTE_NOME production
 npx vercel@latest env add TIMEZONE production
@@ -222,10 +225,10 @@ PORT=3100 npm run dev
 Em outro terminal:
 
 ```bash
-BASE_URL=http://127.0.0.1:3100 SENHA_CAIXA="sua-senha" node test/smoke.integration.js
+BASE_URL=http://127.0.0.1:3100 LOGIN_EMAIL="admin@restaurante.com" LOGIN_SENHA="sua-senha" node test/smoke.integration.js
 ```
 
-O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com CSRF (403 sem token, 401 senha errada, 302 sucesso), CRUD de saída com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, páginas autenticadas, redirect seguro, logout via POST e rate limit.
+O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com e-mail e senha + CSRF (403 sem token, 401 senha/e-mail errados, 302 sucesso), CRUD de saída com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, páginas autenticadas, redirect seguro, logout via POST e rate limit.
 
 ---
 
