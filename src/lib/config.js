@@ -25,9 +25,20 @@ function loginEmail() {
   return email || LOGIN_EMAIL_PADRAO;
 }
 
+function loginEmailConfigurado() {
+  return normalizarEmail(process.env.LOGIN_EMAIL) !== '';
+}
+
 function loginSenha() {
   // LOGIN_SENHA é a variável oficial; SENHA_CAIXA é aceita como fallback legado.
   return process.env.LOGIN_SENHA || process.env.SENHA_CAIXA || '';
+}
+
+function loginSenhas() {
+  // Aceita qualquer senha configurada (nova ou legada), sem valores vazios nem repetidos.
+  const senhas = [process.env.LOGIN_SENHA, process.env.SENHA_CAIXA]
+    .filter((valor) => typeof valor === 'string' && valor !== '');
+  return Array.from(new Set(senhas));
 }
 
 function sessionSecret() {
@@ -51,6 +62,8 @@ module.exports = {
   timezone,
   normalizarEmail,
   loginEmail,
+  loginEmailConfigurado,
   loginSenha,
+  loginSenhas,
   sessionSecret
 };

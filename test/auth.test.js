@@ -4,7 +4,9 @@ const {
   LOGIN_EMAIL_PADRAO,
   normalizarEmail,
   loginEmail,
-  loginSenha
+  loginEmailConfigurado,
+  loginSenha,
+  loginSenhas
 } = require('../src/lib/config');
 
 function comEnv(nome, valor, fn) {
@@ -45,4 +47,26 @@ test('loginSenha prioriza LOGIN_SENHA e aceita SENHA_CAIXA como fallback legado'
   comEnv('LOGIN_SENHA', 'nova-senha', () => {
     comEnv('SENHA_CAIXA', 'senha-antiga', () => assert.equal(loginSenha(), 'nova-senha'));
   });
+});
+
+test('loginSenhas aceita qualquer senha configurada, sem vazios nem repetidos', () => {
+  comEnv('LOGIN_SENHA', undefined, () => {
+    comEnv('SENHA_CAIXA', undefined, () => assert.deepEqual(loginSenhas(), []));
+    comEnv('SENHA_CAIXA', 'senha-antiga', () => assert.deepEqual(loginSenhas(), ['senha-antiga']));
+  });
+  comEnv('LOGIN_SENHA', 'nova-senha', () => {
+    comEnv('SENHA_CAIXA', 'senha-antiga', () => assert.deepEqual(loginSenhas(), ['nova-senha', 'senha-antiga']));
+  });
+  comEnv('LOGIN_SENHA', '', () => {
+    comEnv('SENHA_CAIXA', 'mesma', () => assert.deepEqual(loginSenhas(), ['mesma']));
+  });
+  comEnv('LOGIN_SENHA', 'mesma', () => {
+    comEnv('SENHA_CAIXA', 'mesma', () => assert.deepEqual(loginSenhas(), ['mesma']));
+  });
+});
+
+test('loginEmailConfigurado só exige e-mail quando LOGIN_EMAIL está definido', () => {
+  comEnv('LOGIN_EMAIL', undefined, () => assert.equal(loginEmailConfigurado(), false));
+  comEnv('LOGIN_EMAIL', '   ', () => assert.equal(loginEmailConfigurado(), false));
+  comEnv('LOGIN_EMAIL', 'admin@restaurante.com', () => assert.equal(loginEmailConfigurado(), true));
 });

@@ -55,3 +55,11 @@ model Saida {
 
   @@index([data])
 }
+
+model CardapioDia {
+  id              Int      @id @default(autoincrement())
+  data            DateTime @db.Date @unique
+  carnes          String[]
+  acompanhamentos String[]
+  atualizadoEm    DateTime @updatedAt
+}

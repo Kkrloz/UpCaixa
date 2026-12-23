@@ -365,6 +365,64 @@ async function main() {
   assert.match(cardapioHtml, /Baixar PNG/);
   ok('GET /cardapio com itens renderiza o gerador do cardápio do dia');
 
+  // 11b. Cardápio do dia (carnes e acompanhamentos)
+  res = await req(`/api/cardapio-dia?data=${hoje}`);
+  assert.equal(res.status, 200);
+  const cardapioInicial = await json(res);
+  assert.equal(cardapioInicial.data, hoje);
+  assert.ok(Array.isArray(cardapioInicial.carnes));
+  assert.ok(Array.isArray(cardapioInicial.acompanhamentos));
+
+  res = await req('/api/cardapio-dia', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: hoje, carnes: 'Frango\nCarne', acompanhamentos: 'Arroz, Feijão' })
+  });
+  assert.equal(res.status, 403);
+  ok('PUT /api/cardapio-dia sem CSRF retorna 403');
+
+  res = await req('/api/cardapio-dia', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    body: JSON.stringify({ data: hoje, carnes: 'Frango grelhado\nCarne de panela', acompanhamentos: 'Arroz, Feijão' })
+  });
+  assert.equal(res.status, 200);
+  const cardapioSalvo = await json(res);
+  assert.deepEqual(cardapioSalvo.carnes, ['Frango grelhado', 'Carne de panela']);
+  assert.deepEqual(cardapioSalvo.acompanhamentos, ['Arroz', 'Feijão']);
+  ok('PUT /api/cardapio-dia salva carnes e acompanhamentos');
+
+  res = await req('/api/cardapio-dia', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    body: JSON.stringify({ data: '2026-02-31', carnes: 'Frango' })
+  });
+  assert.equal(res.status, 400);
+  ok('PUT /api/cardapio-dia com data inválida retorna 400');
+
+  res = await req(`/api/cardapio-dia?data=${hoje}`);
+  assert.equal(res.status, 200);
+  const cardapioRelido = await json(res);
+  assert.deepEqual(cardapioRelido.carnes, ['Frango grelhado', 'Carne de panela']);
+  assert.ok(cardapioRelido.atualizadoEm);
+  ok('GET /api/cardapio-dia retorna o cardápio salvo');
+
+  res = await req('/');
+  assert.equal(res.status, 200);
+  const caixaComCardapio = await res.text();
+  assert.match(caixaComCardapio, /cardapio-hoje-strip/);
+  assert.match(caixaComCardapio, /Frango grelhado/);
+  ok('Caixa mostra a faixa do cardápio do dia');
+
+  res = await req('/cardapio');
+  assert.equal(res.status, 200);
+  const cardapioComDia = await res.text();
+  assert.match(cardapioComDia, /id="cardapioDiaCarnes"/);
+  assert.match(cardapioComDia, /id="cardapioDiaAcompanhamentos"/);
+  assert.match(cardapioComDia, /id="btnSalvarCardapioDia"/);
+  assert.match(cardapioComDia, /Carne de panela/);
+  ok('Tabela de preços renderiza o editor do cardápio do dia preenchido');
+
   res = await req('/api/vendas/relatorio');
   assert.equal(res.status, 200);
   const legado = await json(res);

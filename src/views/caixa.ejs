@@ -11,7 +11,7 @@
         </div>
         <div class="saidas-caixa-head-acoes">
           <button type="button" class="saidas-caixa-toggle" id="saidasCaixaToggle" aria-expanded="false" aria-controls="formSaidaRapida saidasCaixaLista">Ver lançamentos</button>
-          <a href="/saidas" class="saidas-caixa-gerenciar">Gerenciar</a>
+          <a href="/saidas" class="saidas-caixa-gerenciar">Ver saídas</a>
         </div>
       </div>
 
@@ -67,6 +67,20 @@
     </aside>
 
     <div class="itens-panel">
+      <% if (cardapioDia && (cardapioDia.carnes.length > 0 || cardapioDia.acompanhamentos.length > 0)) { %>
+        <div class="cardapio-hoje-strip" aria-label="Cardápio de hoje">
+          <div class="cardapio-hoje-top">
+            <strong>Cardápio de hoje</strong>
+            <a href="/cardapio" class="cardapio-hoje-editar">Editar</a>
+          </div>
+          <% if (cardapioDia.carnes.length > 0) { %>
+            <p><span class="cardapio-hoje-rotulo">Carnes:</span> <%= cardapioDia.carnes.join(' · ') %></p>
+          <% } %>
+          <% if (cardapioDia.acompanhamentos.length > 0) { %>
+            <p><span class="cardapio-hoje-rotulo">Acompanhamentos:</span> <%= cardapioDia.acompanhamentos.join(' · ') %></p>
+          <% } %>
+        </div>
+      <% } %>
       <% if (categorias.length === 0) { %>
         <div class="empty-state empty-state--caixa">
           <div class="empty-icon" aria-hidden="true">

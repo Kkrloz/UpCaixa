@@ -75,38 +75,61 @@
     <section class="cardapio-section cardapio-dia" aria-labelledby="tituloCardapioDia">
       <div class="cardapio-dia-head">
         <h2 id="tituloCardapioDia">Cardápio do dia</h2>
-        <p>Gere uma imagem com os itens e preços de hoje para divulgar no WhatsApp ou nas redes sociais.</p>
+        <p>Defina as carnes e os acompanhamentos de cada dia e gere uma imagem para divulgar no WhatsApp ou nas redes sociais.</p>
       </div>
       <% var catsComItens = categorias.filter(function (c) { return c.itens.length > 0; }); %>
-      <% if (catsComItens.length === 0) { %>
-        <p class="empty-msg">Cadastre itens na tabela de preços para gerar o cardápio do dia.</p>
-      <% } else { %>
-        <div class="cardapio-dia-grid">
-          <div class="cardapio-dia-controles">
-            <h3>Incluir na imagem</h3>
-            <div class="cardapio-dia-chips" id="cardapioDiaChips" role="group" aria-label="Categorias incluídas no cardápio do dia">
-              <% catsComItens.forEach(function (cat) { %>
-                <label class="cardapio-dia-chip">
-                  <input type="checkbox" value="<%= cat.id %>" checked>
-                  <span><%= cat.nome %></span>
-                </label>
-              <% }) %>
-            </div>
-            <div class="cardapio-dia-acoes">
-              <button type="button" class="btn btn-primary" id="btnBaixarCardapio">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
-                Baixar PNG
-              </button>
-            </div>
-            <p class="cardapio-dia-dica">A imagem é gerada no seu navegador com os dados atuais da tabela de preços e baixa em formato PNG, pronta para compartilhar.</p>
+
+      <div class="cardapio-dia-editor" aria-label="Carnes e acompanhamentos do dia">
+        <div class="cardapio-dia-editor-top">
+          <div class="campo">
+            <label for="cardapioDiaData">Data do cardápio</label>
+            <input type="date" id="cardapioDiaData" value="<%= hoje %>">
           </div>
-          <div class="cardapio-dia-preview-wrap">
-            <div class="cardapio-dia-preview">
-              <canvas id="cardapioCanvas" width="1080" height="1350" role="img" aria-label="Prévia do cardápio do dia"></canvas>
-            </div>
+          <p class="cardapio-dia-editor-status muted small" id="cardapioDiaStatus" aria-live="polite">Carregando...</p>
+        </div>
+        <div class="cardapio-dia-editor-grid">
+          <div class="campo">
+            <label for="cardapioDiaCarnes">Carnes do dia <span class="opcional">(uma por linha)</span></label>
+            <textarea id="cardapioDiaCarnes" rows="4" maxlength="2000" placeholder="Ex.: Frango grelhado&#10;Carne de panela&#10;Bife acebolado"><%= (cardapioDiaHoje.carnes || []).join('\n') %></textarea>
+          </div>
+          <div class="campo">
+            <label for="cardapioDiaAcompanhamentos">Acompanhamentos <span class="opcional">(um por linha)</span></label>
+            <textarea id="cardapioDiaAcompanhamentos" rows="4" maxlength="2000" placeholder="Ex.: Arroz branco&#10;Feijão&#10;Macarrão&#10;Salada"><%= (cardapioDiaHoje.acompanhamentos || []).join('\n') %></textarea>
           </div>
         </div>
-      <% } %>
+        <div class="cardapio-dia-editor-acoes">
+          <button type="button" class="btn btn-primary" id="btnSalvarCardapioDia">Salvar cardápio do dia</button>
+        </div>
+      </div>
+
+      <div class="cardapio-dia-grid">
+        <div class="cardapio-dia-controles">
+          <h3>Incluir na imagem</h3>
+          <% if (catsComItens.length === 0) { %>
+            <p class="empty-msg">Cadastre itens na tabela de preços para incluir preços na imagem.</p>
+          <% } %>
+          <div class="cardapio-dia-chips" id="cardapioDiaChips" role="group" aria-label="Categorias incluídas no cardápio do dia">
+            <% catsComItens.forEach(function (cat) { %>
+              <label class="cardapio-dia-chip">
+                <input type="checkbox" value="<%= cat.id %>" checked>
+                <span><%= cat.nome %></span>
+              </label>
+            <% }) %>
+          </div>
+          <div class="cardapio-dia-acoes">
+            <button type="button" class="btn btn-primary" id="btnBaixarCardapio">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+              Baixar PNG
+            </button>
+          </div>
+          <p class="cardapio-dia-dica">A imagem é gerada no seu navegador com as carnes e os acompanhamentos do dia e os itens selecionados da tabela de preços, pronta para compartilhar.</p>
+        </div>
+        <div class="cardapio-dia-preview-wrap">
+          <div class="cardapio-dia-preview">
+            <canvas id="cardapioCanvas" width="1080" height="1350" role="img" aria-label="Prévia do cardápio do dia"></canvas>
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -318,10 +341,144 @@
         else if (acao === 'editar-item') abrirEdicaoItem(id, nome, btn.dataset.preco, btn.dataset.categoria);
         else if (acao === 'excluir-item') excluirItem(id, nome);
       });
+
+      /* ---------- Cardápio do dia: carnes e acompanhamentos ---------- */
+
+      var diaData = document.getElementById('cardapioDiaData');
+      var diaCarnes = document.getElementById('cardapioDiaCarnes');
+      var diaAcomp = document.getElementById('cardapioDiaAcompanhamentos');
+      var diaStatus = document.getElementById('cardapioDiaStatus');
+      var btnSalvarDia = document.getElementById('btnSalvarCardapioDia');
+
+      function textoLista(lista) {
+        return (Array.isArray(lista) ? lista : []).join('\n');
+      }
+
+      function listaTexto(texto) {
+        return String(texto || '')
+          .split(/\r?\n|,/)
+          .map(function (t) { return t.trim().replace(/\s+/g, ' '); })
+          .filter(Boolean);
+      }
+
+      function dataLongaLocal(iso) {
+        try {
+          var d = new Date(iso + 'T12:00:00Z');
+          var txt = new Intl.DateTimeFormat('pt-BR', {
+            weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+          }).format(d);
+          return txt.charAt(0).toUpperCase() + txt.slice(1);
+        } catch (e) {
+          return iso;
+        }
+      }
+
+      function atualizarStatusCardapio(dadosDia, quando) {
+        if (!diaStatus) return;
+        if (!quando) {
+          diaStatus.textContent = 'Nenhum cardápio salvo para esta data.';
+          return;
+        }
+        var carnes = (dadosDia && dadosDia.carnes) || [];
+        var acomp = (dadosDia && dadosDia.acompanhamentos) || [];
+        var partes = [];
+        if (carnes.length) partes.push(carnes.length + (carnes.length === 1 ? ' carne' : ' carnes'));
+        if (acomp.length) partes.push(acomp.length + (acomp.length === 1 ? ' acompanhamento' : ' acompanhamentos'));
+        diaStatus.textContent = partes.length ? 'Salvo · ' + partes.join(' · ') : 'Salvo vazio.';
+      }
+
+      function aplicarCardapioNoCanvas(dataIso) {
+        if (typeof window.__atualizarCardapioDia !== 'function') return;
+        window.__atualizarCardapioDia({
+          data: dataIso,
+          dataLonga: dataLongaLocal(dataIso),
+          carnes: listaTexto(diaCarnes.value),
+          acompanhamentos: listaTexto(diaAcomp.value)
+        });
+      }
+
+      var diaRequisicao = 0;
+
+      function carregarDia(dataIso) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return;
+        var seq = ++diaRequisicao;
+        if (diaStatus) diaStatus.textContent = 'Carregando...';
+        window.apiFetch('/api/cardapio-dia?data=' + encodeURIComponent(dataIso))
+          .then(function (res) {
+            return res.json().then(function (body) { return { ok: res.ok, body: body }; });
+          })
+          .then(function (r) {
+            if (seq !== diaRequisicao) return;
+            if (!r.ok) throw new Error((r.body && r.body.erro) || 'Não foi possível carregar o cardápio do dia.');
+            var body = r.body || {};
+            diaCarnes.value = textoLista(body.carnes);
+            diaAcomp.value = textoLista(body.acompanhamentos);
+            atualizarStatusCardapio(body, body.atualizadoEm);
+            aplicarCardapioNoCanvas(dataIso);
+          })
+          .catch(function (err) {
+            if (seq !== diaRequisicao) return;
+            if (err && err.status === 401) return;
+            if (diaStatus) diaStatus.textContent = 'Não foi possível carregar esta data.';
+            showToast((err && err.message) || 'Erro ao carregar o cardápio do dia.', 'error');
+          });
+      }
+
+      if (diaData && diaCarnes && diaAcomp && btnSalvarDia) {
+        diaData.addEventListener('change', function () {
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(diaData.value)) return;
+          carregarDia(diaData.value);
+        });
+
+        btnSalvarDia.addEventListener('click', async function () {
+          if (btnSalvarDia.disabled) return;
+          var dataIso = diaData.value;
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) {
+            showToast('Informe a data do cardápio.', 'error');
+            diaData.focus();
+            return;
+          }
+          var carnes = listaTexto(diaCarnes.value);
+          var acomp = listaTexto(diaAcomp.value);
+          var longo = carnes.concat(acomp).filter(function (t) { return t.length > 60; })[0];
+          if (longo) {
+            showToast('Cada item deve ter no máximo 60 caracteres.', 'error');
+            return;
+          }
+          if (carnes.length > 40 || acomp.length > 40) {
+            showToast('Informe no máximo 40 itens por lista.', 'error');
+            return;
+          }
+          var textoOriginal = btnSalvarDia.textContent;
+          btnSalvarDia.disabled = true;
+          btnSalvarDia.innerHTML = '<span class="spinner" aria-hidden="true"></span> Salvando...';
+          try {
+            var res = await window.apiFetch('/api/cardapio-dia', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: dataIso, carnes: carnes, acompanhamentos: acomp })
+            });
+            var body = await res.json().catch(function () { return {}; });
+            if (!res.ok) throw new Error(body.erro || 'Não foi possível salvar o cardápio do dia.');
+            diaCarnes.value = textoLista(body.carnes);
+            diaAcomp.value = textoLista(body.acompanhamentos);
+            atualizarStatusCardapio(body, body.atualizadoEm || true);
+            aplicarCardapioNoCanvas(dataIso);
+            showToast('Cardápio do dia salvo.', 'success');
+          } catch (err) {
+            if (!(err && err.status === 401)) {
+              showToast((err && err.message) || 'Erro ao salvar o cardápio do dia.', 'error');
+            }
+          }
+          btnSalvarDia.disabled = false;
+          btnSalvarDia.textContent = textoOriginal;
+        });
+
+        if (diaData.value) carregarDia(diaData.value);
+      }
     })();
   </script>
 
-  <% if (catsComItens.length > 0) { %>
   <script type="application/json" id="dadosCardapio"><%- JSON.stringify(dadosCardapio).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029') %></script>
   <script>
     /* ---------- Cardápio do dia: gerador de imagem PNG via Canvas ---------- */
@@ -337,6 +494,8 @@
       var dados;
       try { dados = JSON.parse(dadosEl.textContent); } catch (e) { return; }
       if (!dados || !Array.isArray(dados.categorias)) return;
+      dados.carnes = Array.isArray(dados.carnes) ? dados.carnes : [];
+      dados.acompanhamentos = Array.isArray(dados.acompanhamentos) ? dados.acompanhamentos : [];
 
       var ctx = canvas.getContext('2d');
       if (!ctx) return;
@@ -463,22 +622,29 @@
           });
       }
 
-      function medirBloco(cat, colW) {
+      function medirBloco(cat, colW, semPreco) {
         ctx.save();
-        ctx.font = FONTE_PRECO;
-        var precoW = 0;
-        cat.itens.forEach(function (it) {
-          precoW = Math.max(precoW, ctx.measureText(it.precoTxt).width);
-        });
-        var nameW = Math.max(90, colW - precoW - 22);
         ctx.font = FONTE_ITEM;
+        var nameW;
+        var precoW = 0;
+        if (semPreco) {
+          nameW = Math.max(90, colW - 26);
+        } else {
+          ctx.font = FONTE_PRECO;
+          cat.itens.forEach(function (it) {
+            precoW = Math.max(precoW, ctx.measureText(it.precoTxt).width);
+          });
+          nameW = Math.max(90, colW - precoW - 22);
+          ctx.font = FONTE_ITEM;
+        }
         var itens = cat.itens.map(function (it) {
-          var linhas = quebrarLinhas(it.nome, nameW);
+          var texto = semPreco ? it : it.nome;
+          var linhas = quebrarLinhas(texto, nameW);
           if (linhas.length > 3) {
             linhas = linhas.slice(0, 3);
             linhas[2] = cortarComReticencias(linhas[2], nameW);
           }
-          return { linhas: linhas, precoTxt: it.precoTxt };
+          return { linhas: linhas, precoTxt: semPreco ? null : it.precoTxt };
         });
         ctx.restore();
         var alturaItens = itens.reduce(function (s, it) {
@@ -488,6 +654,7 @@
           nome: cat.nome,
           itens: itens,
           precoW: precoW,
+          semPreco: Boolean(semPreco),
           altura: ALT_CABECALHO + alturaItens + ESPACO_BLOCO
         };
       }
@@ -567,6 +734,22 @@
         ctx.stroke();
 
         var yy = y + ALT_CABECALHO;
+        if (bloco.semPreco) {
+          ctx.font = FONTE_ITEM;
+          ctx.textAlign = 'left';
+          bloco.itens.forEach(function (item) {
+            var base = yy + 26;
+            ctx.fillStyle = CORES.gold;
+            ctx.fillText('•', x, base);
+            for (var li = 0; li < item.linhas.length; li++) {
+              ctx.fillStyle = li === 0 ? CORES.tinta : CORES.suave;
+              ctx.fillText(item.linhas[li], x + 20, base + li * ALT_LINHA);
+            }
+            yy += item.linhas.length * ALT_LINHA + ESPACO_ITEM;
+          });
+          ctx.restore();
+          return y + bloco.altura;
+        }
         bloco.itens.forEach(function (item) {
           var base = yy + 26;
 
@@ -654,16 +837,24 @@
 
       function renderizar() {
         var cats = selecionadas();
-        var temItens = cats.length > 0;
-        btnBaixar.disabled = !temItens;
+        var carnes = (dados.carnes || []).map(function (t) { return String(t || '').trim(); }).filter(Boolean);
+        var acomp = (dados.acompanhamentos || []).map(function (t) { return String(t || '').trim(); }).filter(Boolean);
 
+        var blocosDiaCats = [];
+        if (carnes.length > 0) blocosDiaCats.push({ nome: 'Carnes do dia', itens: carnes });
+        if (acomp.length > 0) blocosDiaCats.push({ nome: 'Acompanhamentos', itens: acomp });
+        var blocosDia = blocosDiaCats.map(function (b) { return medirBloco(b, LARGURA_CONTEUDO, true); });
+        var alturaDia = somarAlturas(blocosDia, 0, blocosDia.length);
+        if (alturaDia > 0) alturaDia += ESPACO_BLOCO;
+
+        var temCats = cats.length > 0;
         var totalItens = cats.reduce(function (s, c) { return s + c.itens.length; }, 0);
-        var duasColunas = cats.length >= 2 && totalItens >= 4;
+        var duasColunas = temCats && cats.length >= 2 && totalItens >= 4;
         var colW = duasColunas ? (LARGURA_CONTEUDO - COL_GAP) / 2 : LARGURA_CONTEUDO;
         var blocos = cats.map(function (cat) { return medirBloco(cat, colW); });
 
-        var colunas = [blocos];
-        var alturaConteudo = somarAlturas(blocos, 0, blocos.length);
+        var colunas = temCats ? [blocos] : [];
+        var alturaCats = temCats ? somarAlturas(blocos, 0, blocos.length) : 0;
 
         if (duasColunas) {
           var melhor = 1;
@@ -678,10 +869,12 @@
             }
           }
           colunas = [blocos.slice(0, melhor), blocos.slice(melhor)];
-          alturaConteudo = melhorAltura;
+          alturaCats = melhorAltura;
         }
 
-        if (!temItens) alturaConteudo = 260;
+        var temConteudo = blocosDia.length > 0 || temCats;
+        btnBaixar.disabled = !temConteudo;
+        var alturaConteudo = temConteudo ? alturaDia + alturaCats : 260;
 
         var yLinha = TOPO_CONTEUDO + alturaConteudo + 36;
         var H = yLinha + 102;
@@ -693,16 +886,22 @@
 
         desenharCabecalho();
 
-        if (!temItens) {
+        if (!temConteudo) {
           desenharVazio(TOPO_CONTEUDO, alturaConteudo);
         } else {
-          colunas.forEach(function (coluna, idx) {
-            var x = MARGIN + idx * (colW + COL_GAP);
-            var y = TOPO_CONTEUDO;
-            coluna.forEach(function (bloco) {
-              y = desenharBloco(bloco, x, y, colW);
-            });
+          var yDia = TOPO_CONTEUDO;
+          blocosDia.forEach(function (bloco) {
+            yDia = desenharBloco(bloco, MARGIN, yDia, LARGURA_CONTEUDO);
           });
+          if (temCats) {
+            colunas.forEach(function (coluna, idx) {
+              var x = MARGIN + idx * (colW + COL_GAP);
+              var y = TOPO_CONTEUDO + alturaDia;
+              coluna.forEach(function (bloco) {
+                y = desenharBloco(bloco, x, y, colW);
+              });
+            });
+          }
         }
 
         desenharRodape(yLinha);
@@ -745,9 +944,19 @@
       chips.addEventListener('change', renderizar);
       btnBaixar.addEventListener('click', baixar);
 
+      window.__atualizarCardapioDia = function (info) {
+        if (!info) return;
+        if (info.data) {
+          dados.hoje = info.data;
+          dados.dataLonga = info.dataLonga || info.data;
+        }
+        dados.carnes = Array.isArray(info.carnes) ? info.carnes : [];
+        dados.acompanhamentos = Array.isArray(info.acompanhamentos) ? info.acompanhamentos : [];
+        renderizar();
+      };
+
       renderizar();
     })();
   </script>
-  <% } %>
 </body>
 </html>

@@ -123,10 +123,12 @@ function montarRelatorio({ vendas, saidas, inicio, fim, timezone, geradoEm } = {
         percentual: percentual(total, faturamento)
       };
     })
+    // "Mais vendido" é definido pela quantidade de unidades vendidas;
+    // o total em reais e o nome servem só como critério de desempate.
     .sort(
       (a, b) =>
-        b.total - a.total ||
         b.quantidade - a.quantidade ||
+        b.total - a.total ||
         a.nome.localeCompare(b.nome, 'pt-BR')
     );
 

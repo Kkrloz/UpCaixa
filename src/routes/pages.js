@@ -22,7 +22,7 @@ router.get(
   asyncHandler(async (req, res) => {
     const hoje = hojeStr();
     const dataHojeUTC = new Date(`${hoje}T00:00:00.000Z`);
-    const [categorias, saidasRows] = await Promise.all([
+    const [categorias, saidasRows, cardapioDiaRow] = await Promise.all([
       prisma.categoria.findMany({
         include: { itens: true },
         orderBy: { id: 'asc' }
@@ -30,7 +30,8 @@ router.get(
       prisma.saida.findMany({
         where: { data: dataHojeUTC },
         orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }]
-      })
+      }),
+      prisma.cardapioDia.findUnique({ where: { data: dataHojeUTC } })
     ]);
     const saidasHoje = saidasRows.map(serializarSaida);
     const resumoSaidas = resumirSaidas(saidasRows);
@@ -43,6 +44,10 @@ router.get(
       saidasHoje,
       totalSaidasHoje: resumoSaidas.total,
       quantidadeSaidasHoje: resumoSaidas.quantidade,
+      cardapioDia: {
+        carnes: cardapioDiaRow && Array.isArray(cardapioDiaRow.carnes) ? cardapioDiaRow.carnes : [],
+        acompanhamentos: cardapioDiaRow && Array.isArray(cardapioDiaRow.acompanhamentos) ? cardapioDiaRow.acompanhamentos : []
+      },
       formasPagamentoSaida: FORMAS_PAGAMENTO_SAIDA,
       categoriasSugeridas: CATEGORIAS_SUGERIDAS
     });
@@ -53,22 +58,30 @@ router.get(
   '/cardapio',
   requireAuth,
   asyncHandler(async (req, res) => {
-    const categorias = await prisma.categoria.findMany({
-      include: { itens: true },
-      orderBy: { id: 'asc' }
-    });
     const hoje = hojeStr();
+    const [categorias, cardapioDiaRow] = await Promise.all([
+      prisma.categoria.findMany({
+        include: { itens: true },
+        orderBy: { id: 'asc' }
+      }),
+      prisma.cardapioDia.findUnique({ where: { data: new Date(`${hoje}T00:00:00.000Z`) } })
+    ]);
+    const carnes = cardapioDiaRow && Array.isArray(cardapioDiaRow.carnes) ? cardapioDiaRow.carnes : [];
+    const acompanhamentos = cardapioDiaRow && Array.isArray(cardapioDiaRow.acompanhamentos) ? cardapioDiaRow.acompanhamentos : [];
     res.render('cardapio', {
       categorias,
       active: 'cardapio',
       title: 'Tabela de preços',
       hoje,
       dataLonga: formatarDataLonga(hoje),
+      cardapioDiaHoje: { carnes, acompanhamentos },
       dadosCardapio: {
         restaurante: restauranteNome(),
         hoje,
         dataLonga: formatarDataLonga(hoje),
         dataCurta: formatarData(hoje),
+        carnes,
+        acompanhamentos,
         categorias: categorias.map((cat) => ({
           id: cat.id,
           nome: cat.nome,

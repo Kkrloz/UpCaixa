@@ -209,7 +209,7 @@ test('período sem movimento retorna totais zerados e quatro formas', () => {
   ]);
 });
 
-test('itens desempalam por total, quantidade e nome', () => {
+test('itens desempalam por quantidade (unidades), total e nome', () => {
   const rel = montarRelatorio({
     vendas: [
       venda(1, 30, 'PIX', '2026-12-22T15:00:00.000Z', [
@@ -223,9 +223,25 @@ test('itens desempalam por total, quantidade e nome', () => {
     fim: '2026-12-22',
     timezone: TZ
   });
-  // Bolo 20 (qtd 2), Água 10 (qtd 1), Café 10 (qtd 2) → Café antes de Água pela quantidade.
+  // Bolo 2 un. (R$ 20), Café 2 un. (R$ 10), Água 1 un. (R$ 10): quantidade decide e o total desempata.
   assert.deepEqual(rel.porItem.map((i) => i.nome), ['Bolo', 'Café', 'Água']);
   assert.equal(rel.topItem, 'Bolo');
+});
+
+test('item mais vendido é o de maior quantidade de unidades, mesmo com total menor', () => {
+  const rel = montarRelatorio({
+    vendas: [
+      venda(1, 100, 'PIX', '2026-12-22T15:00:00.000Z', [item(1, 1, 'Prato caro', '100.00', 1)]),
+      venda(2, 15, 'PIX', '2026-12-22T16:00:00.000Z', [item(2, 2, 'Água', '5.00', 3)])
+    ],
+    saidas: [],
+    inicio: '2026-12-22',
+    fim: '2026-12-22',
+    timezone: TZ
+  });
+  assert.deepEqual(rel.porItem.map((i) => i.nome), ['Água', 'Prato caro']);
+  assert.equal(rel.topItem, 'Água');
+  assert.deepEqual(rel.porItem.map((i) => i.quantidade), [3, 1]);
 });
 
 test('montarRelatorioLegado mantém o formato antigo', () => {

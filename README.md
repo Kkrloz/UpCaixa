@@ -20,12 +20,12 @@ O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Pri
 
 ### Funcionalidades
 
-- **Login seguro** — e-mail e senha do restaurante (`LOGIN_EMAIL` e `LOGIN_SENHA`), sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
-- **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido. À esquerda da tela fica o painel **Saídas do dia**, com total gasto, lista de lançamentos, exclusão e formulário rápido para lançar uma saída sem sair do caixa (no mobile vira um cartão recolhível).
+- **Login seguro** — por padrão entra **só com a senha do restaurante** (`LOGIN_SENHA` ou `SENHA_CAIXA`); o campo de e-mail só aparece quando `LOGIN_EMAIL` é configurado. Sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
+- **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido. À esquerda da tela fica o painel **Saídas do dia**, com total gasto, lista de lançamentos, exclusão, link **Ver saídas** e formulário rápido para lançar uma saída sem sair do caixa (no mobile vira um cartão recolhível). Quando há cardápio do dia salvo, as carnes e os acompanhamentos aparecem numa faixa no topo dos itens.
 - **Tabela de preços** — CRUD de categorias e itens com modal acessível (rota `/cardapio`, rótulo visível “Tabela de preços”).
-- **Cardápio do dia (PNG)** — na Tabela de preços, gere uma imagem pronta para divulgar no WhatsApp/redes sociais com os itens e preços de hoje. Dá para escolher as categorias, a prévia é desenhada em `<canvas>` (1080 px de largura, paleta quente, uma ou duas colunas conforme o conteúdo) e o botão **Baixar PNG** salva `cardapio-do-dia-AAAA-MM-DD.png` direto no navegador.
+- **Cardápio do dia (carnes, acompanhamentos e PNG)** — na Tabela de preços, escolha a data e cadastre as **carnes do dia** e os **acompanhamentos** (um por linha); o cardápio fica salvo por dia (`CardapioDia`). A prévia em `<canvas>` inclui essas listas e os itens/preços das categorias selecionadas (1080 px de largura, paleta quente, uma ou duas colunas conforme o conteúdo) e o botão **Baixar PNG** salva `cardapio-do-dia-AAAA-MM-DD.png` direto no navegador.
 - **Saídas do dia** — registro de compras/despesas (descrição, valor, data, categoria, forma de pagamento, observação), edição, exclusão, filtro Hoje/Ontem/data e cards de resumo.
-- **Relatórios / fechamento de caixa** — fechamento do dia (faturamento, saídas, resultado, margem, ticket médio, vendas por forma, conferência de dinheiro, itens mais vendidos, saídas por categoria) e visão por período com evolução por dia; **Baixar PDF** (`GET /api/relatorios/pdf?inicio=&fim=`) gera no servidor um PDF A4 caprichado com cabeçalho da marca, cards de resumo, gráficos de barras, tabelas de itens/saídas, resumo diário, detalhamento de vendas e paginação “Página X de Y”; além de copiar resumo para WhatsApp, exportar CSV e imprimir.
+- **Relatórios / fechamento de caixa** — fechamento do dia (faturamento, saídas, resultado, margem, ticket médio, vendas por forma, conferência de dinheiro, itens mais vendidos **por unidade**, saídas por categoria) e visão por período com evolução por dia; cada venda pode ser expandida e **excluída** direto no relatório; **Baixar PDF** (`GET /api/relatorios/pdf?inicio=&fim=`) gera no servidor um PDF A4 caprichado com cabeçalho da marca, cards de resumo, gráficos de barras, tabelas de itens/saídas, resumo diário, detalhamento de vendas e paginação “Página X de Y”; além de copiar resumo para WhatsApp, exportar CSV e imprimir.
 - **Fuso horário** — `TIMEZONE` (padrão `America/Fortaleza`) via `luxon`, corrigindo o bug de vendas da noite caírem no dia seguinte.
 - **Tema claro/escuro**, layout responsivo (360 px a 1440 px), acessibilidade e CSS de impressão.
 
@@ -75,7 +75,7 @@ npm run dev               # http://localhost:3000
 npm test
 ```
 
-Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`, `test/pdfRelatorio.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
+Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`, `test/pdfRelatorio.test.js`, `test/auth.test.js`, `test/cardapioDia.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
 
 ---
 
@@ -87,8 +87,8 @@ Copie `.env.example` para `.env` (nunca commite o `.env`).
 |---|---|---|
 | `DATABASE_URL` | Sim | Conexão de runtime pelo **pooler do Supabase** em transaction mode (porta 6543, `?pgbouncer=true&connection_limit=1`). |
 | `DIRECT_URL` | Sim | Conexão do **pooler em session mode** / direta (porta 5432), usada por `prisma migrate deploy`. |
-| `LOGIN_EMAIL` | Não | E-mail de acesso do restaurante. Padrão: `admin@restaurante.com`. |
-| `LOGIN_SENHA` | Sim | Senha de acesso do restaurante (comparada em tempo constante; nunca commite). `SENHA_CAIXA` ainda é aceita como fallback legado se `LOGIN_SENHA` não existir. |
+| `LOGIN_EMAIL` | Não | E-mail de acesso do restaurante. Se **não** for definido, o login pede apenas a senha. Quando definido, o campo de e-mail aparece e precisa bater com este valor. |
+| `LOGIN_SENHA` | Sim | Senha de acesso do restaurante (comparada em tempo constante; nunca commite). `SENHA_CAIXA` também é aceita (legado), então quem ainda usa a senha antiga continua entrando. |
 | `SESSION_SECRET` | Sim em produção | String aleatória longa (ex.: `openssl rand -hex 32`) para assinar o cookie de sessão. Em produção a aplicação falha cedo se estiver ausente. |
 | `RESTAURANTE_NOME` | Não | Nome exibido na interface. Padrão: `Self Service Regional`. |
 | `TIMEZONE` | Não | Fuso IANA usado nos limites do dia. Padrão: `America/Fortaleza`. |
@@ -110,6 +110,7 @@ Migrations existentes em `prisma/migrations/`:
 - `20260630164239_init` — `Categoria`, `Item`, `Venda`, `VendaItem`.
 - `20260630174348_add_observacao` — coluna `observacao` em `VendaItem`.
 - `20261222180000_add_saidas_e_indices` — tabela `Saida` (índice em `data`) e índice em `Venda.criadoEm`.
+- `20261223120000_add_cardapio_dia` — tabela `CardapioDia` (carnes e acompanhamentos por data).
 
 Aplicar manualmente:
 
@@ -230,7 +231,7 @@ Em outro terminal:
 BASE_URL=http://127.0.0.1:3100 LOGIN_EMAIL="admin@restaurante.com" LOGIN_SENHA="sua-senha" node test/smoke.integration.js
 ```
 
-O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com e-mail e senha + CSRF (403 sem token, 401 senha/e-mail errados, 302 sucesso), CRUD de saída com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, PDF do relatório (`/api/relatorios/pdf`), páginas autenticadas (Caixa com painel de saídas, Tabela de preços com Cardápio do dia, Relatórios com Baixar PDF), redirect seguro, logout via POST e rate limit.
+O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com senha + CSRF (403 sem token, 401 senha/e-mail errados, 302 sucesso), CRUD de saída com CSRF, cardápio do dia (carnes e acompanhamentos) com CSRF, criação de categoria/item/venda, `/api/relatorios`, relatório legado, PDF do relatório (`/api/relatorios/pdf`), páginas autenticadas (Caixa com painel de saídas e faixa do cardápio do dia, Tabela de preços com Cardápio do dia, Relatórios com Baixar PDF e exclusão de venda), redirect seguro, logout via POST e rate limit.
 
 ---
 
@@ -238,8 +239,8 @@ O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com
 
 ```
 prisma/
-  schema.prisma                         Categoria, Item, Venda, VendaItem, Saida
-  migrations/                           migrations (inclui 20261222180000_add_saidas_e_indices)
+  schema.prisma                         Categoria, Item, Venda, VendaItem, Saida, CardapioDia
+  migrations/                           migrations (inclui 20261222180000_add_saidas_e_indices e 20261223120000_add_cardapio_dia)
 src/
   app.js                                monta o Express e exporta o app (entrypoint Vercel)
   local.js                              sobe o servidor local (app.listen)
@@ -248,11 +249,13 @@ src/
   lib/datas.js                          datas/fuso com Luxon
   lib/saidas.js                         validação/serialização/resumo de saídas
   lib/relatorio.js                      agregações puras do relatório + formato legado
+  lib/cardapioDia.js                    validação/normalização do cardápio do dia
   lib/pdfRelatorio.js                   geração do PDF do relatório com pdfkit
   middleware/auth.js                    requireAuth, guard de API + CSRF, redirect seguro
   routes/auth.js                        login/logout
   routes/pages.js                       /, /cardapio (Tabela de preços + Cardápio do dia), /saidas, /relatorios
   routes/saidas.js                      GET/POST/PUT/DELETE /api/saidas
+  routes/cardapioDia.js                 GET/PUT /api/cardapio-dia (carnes e acompanhamentos por data)
   routes/relatorios.js                  GET /api/relatorios e /api/relatorios/pdf
   routes/vendas.js                      vendas + /api/vendas/relatorio (legado)
   routes/categorias.js, itens.js, ping.js
@@ -262,7 +265,7 @@ public/
   theme.js                              tema claro/escuro (data-theme)
   style.css                             design system, temas, responsivo, impressão
 test/
-  datas.test.js, relatorio.test.js, saidas.test.js, pdfRelatorio.test.js
+  datas.test.js, relatorio.test.js, saidas.test.js, pdfRelatorio.test.js, auth.test.js, cardapioDia.test.js
   smoke.integration.js                  smoke test autenticado (opcional, requer banco)
 vercel.json
 .env.example
@@ -289,6 +292,8 @@ Todas as rotas `/api/*` exigem sessão (401 sem login) e CSRF em métodos não-G
 | POST | `/api/saidas` | Cria saída (201). |
 | PUT | `/api/saidas/:id` | Atualiza saída. |
 | DELETE | `/api/saidas/:id` | Exclui saída. |
+| GET | `/api/cardapio-dia?data=AAAA-MM-DD` | Carnes e acompanhamentos do dia (padrão: hoje). |
+| PUT | `/api/cardapio-dia` | Salva carnes e acompanhamentos da data (`{ data, carnes, acompanhamentos }`). |
 | GET | `/api/relatorios?inicio&fim` | Fechamento/relatório completo (resumo, formas, saídas, itens, por dia, vendas, saídas). |
 | GET | `/api/relatorios/pdf?inicio&fim` | Baixa o relatório do período em PDF A4 (`Content-Disposition: attachment`). Valida o período (máx. 366 dias). |
 

@@ -6,7 +6,12 @@ const {
   validarCsrf,
   redirectSeguro
 } = require('../middleware/auth');
-const { loginEmail, loginSenha, normalizarEmail } = require('../lib/config');
+const {
+  loginEmail,
+  loginEmailConfigurado,
+  loginSenhas,
+  normalizarEmail
+} = require('../lib/config');
 
 const router = Router();
 
@@ -63,12 +68,16 @@ function limparFalhas(ip) {
 }
 
 function renderLogin(req, res, status, dados) {
+  const emailObrigatorio = loginEmailConfigurado();
+  // Evita cache de página com token CSRF e cookie de sessão.
+  res.set('Cache-Control', 'no-store');
   res.status(status).render('login', {
     erro: dados.erro || null,
     info: dados.info || null,
     redirect: dados.redirect || '/',
     lembrar: Boolean(dados.lembrar),
-    email: dados.email || '',
+    email: dados.email || (emailObrigatorio ? '' : loginEmail()),
+    emailObrigatorio,
     restaurante: res.locals.restaurante
   });
 }
@@ -85,7 +94,9 @@ router.post('/login', (req, res) => {
   const destino = redirectSeguro(body.redirect);
   const lembrar = body.lembrar === '1' || body.lembrar === 'on' || body.lembrar === true;
   const ip = ipDe(req);
-  const emailInformado = normalizarEmail(body.email);
+  const emailObrigatorio = loginEmailConfigurado();
+  // Sem LOGIN_EMAIL configurado, o login funciona só com a senha (e-mail padrão).
+  const emailInformado = normalizarEmail(body.email) || (emailObrigatorio ? '' : loginEmail());
 
   if (!validarCsrf(req)) {
     return renderLogin(req, res, 403, {
@@ -108,9 +119,9 @@ router.post('/login', (req, res) => {
   }
 
   const emailCorreto = loginEmail();
-  const senhaCorreta = loginSenha();
-  if (!emailCorreto || !senhaCorreta) {
-    console.error('LOGIN_EMAIL/LOGIN_SENHA não configurados.');
+  const senhasCorretas = loginSenhas();
+  if (!emailCorreto || senhasCorretas.length === 0) {
+    console.error('LOGIN_SENHA/SENHA_CAIXA não configurados.');
     return renderLogin(req, res, 500, {
       erro: 'Erro de configuração do servidor. Tente novamente mais tarde.',
       redirect: destino,
@@ -120,9 +131,12 @@ router.post('/login', (req, res) => {
   }
 
   const senhaInformada = typeof body.senha === 'string' ? body.senha : '';
-  // As duas comparações são sempre executadas para não revelar qual campo falhou pelo tempo de resposta.
+  // As comparações são sempre executadas para não revelar qual campo falhou pelo tempo de resposta.
   const emailOk = timingSafeEqualStr(emailInformado, emailCorreto);
-  const senhaOk = timingSafeEqualStr(senhaInformada, senhaCorreta);
+  let senhaOk = false;
+  for (const senhaCorreta of senhasCorretas) {
+    if (timingSafeEqualStr(senhaInformada, senhaCorreta)) senhaOk = true;
+  }
   if (!(emailOk && senhaOk)) {
     registrarFalha(ip);
     return renderLogin(req, res, 401, {

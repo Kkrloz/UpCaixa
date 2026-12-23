@@ -59,6 +59,7 @@ app.use('/api/itens', require('./routes/itens'));
 app.use('/api/vendas', require('./routes/vendas'));
 app.use('/api/saidas', require('./routes/saidas'));
 app.use('/api/relatorios', require('./routes/relatorios'));
+app.use('/api/cardapio-dia', require('./routes/cardapioDia'));
 
 // Páginas protegidas (/, /cardapio, /saidas, /relatorios).
 app.use('/', require('./routes/pages'));

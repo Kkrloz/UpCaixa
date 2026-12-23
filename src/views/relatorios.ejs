@@ -359,7 +359,7 @@
           }).join('') + '</ol>';
         }
         return '<section class="rel-card" aria-labelledby="tituloItens">' +
-          '<h3 id="tituloItens">Itens mais vendidos</h3>' +
+          '<h3 id="tituloItens">Itens mais vendidos <span class="muted small">por unidade</span></h3>' +
           conteudo +
         '</section>';
       }
@@ -453,7 +453,13 @@
               '</button>' +
               '<div class="venda-body" id="venda-body-' + v.id + '" hidden>' +
                 itensHtml +
-                '<p class="venda-id">Venda #' + v.id + '</p>' +
+                '<div class="venda-body-rodape">' +
+                  '<p class="venda-id">Venda #' + v.id + '</p>' +
+                  '<button type="button" class="btn btn-danger btn-sm venda-excluir no-print" data-acao="excluir-venda" data-id="' + v.id + '" aria-label="Excluir venda #' + v.id + '" title="Excluir venda">' +
+                    '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>' +
+                    ' Excluir venda' +
+                  '</button>' +
+                '</div>' +
               '</div>' +
             '</div>';
           }).join('') + '</div>';
@@ -622,11 +628,46 @@
         carregar(dataInicio.value, dataFim.value);
       });
 
-      // Delegação: retry e expansão das vendas
+      function excluirVenda(id, btn) {
+        if (!id || !estado.dados) return;
+        var venda = estado.dados.vendas.filter(function (v) { return v.id === id; })[0];
+        if (!venda) return;
+        var quando = estado.dados.ehDiaUnico ? venda.horaLocal : venda.criadoEmFormatado;
+        var ok = window.confirm(
+          'Excluir a venda #' + venda.id + ' de ' + moeda(venda.total) + ' (' + quando + ')?\n\n' +
+          'Ela será removida do relatório e ' + (venda.formaPagamento === 'Dinheiro' ? 'da conferência de dinheiro' : 'dos totais do período') + '.\n' +
+          'Essa ação não pode ser desfeita.'
+        );
+        if (!ok) return;
+        if (btn) btn.disabled = true;
+        window.apiFetch('/api/vendas/' + encodeURIComponent(id), { method: 'DELETE' })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (body) {
+              return { ok: res.ok, body: body };
+            });
+          })
+          .then(function (r) {
+            if (!r.ok) throw new Error((r.body && r.body.erro) || 'Não foi possível excluir a venda.');
+            toast('Venda #' + venda.id + ' excluída.', 'success');
+            carregar(estado.inicio, estado.fim);
+          })
+          .catch(function (err) {
+            if (err && err.status === 401) return;
+            if (btn) btn.disabled = false;
+            toast((err && err.message) || 'Não foi possível excluir a venda.', 'error');
+          });
+      }
+
+      // Delegação: retry, exclusão e expansão das vendas
       area.addEventListener('click', function (e) {
         var retry = e.target.closest('[data-acao="recarregar"]');
         if (retry) {
           carregar(estado.inicio, estado.fim);
+          return;
+        }
+        var excluir = e.target.closest('[data-acao="excluir-venda"]');
+        if (excluir) {
+          excluirVenda(Number(excluir.dataset.id), excluir);
           return;
         }
         var toggle = e.target.closest('.venda-toggle');
