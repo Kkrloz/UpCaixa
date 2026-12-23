@@ -359,7 +359,7 @@ async function main() {
   res = await req('/cardapio');
   assert.equal(res.status, 200);
   const cardapioHtml = await res.text();
-  assert.match(cardapioHtml, /id="cardapioDiaChips"/);
+  assert.match(cardapioHtml, /id="cardapioCanvas"/);
   assert.match(cardapioHtml, /id="btnBaixarCardapio"/);
   assert.match(cardapioHtml, /id="dadosCardapio"/);
   assert.match(cardapioHtml, /Baixar PNG/);
