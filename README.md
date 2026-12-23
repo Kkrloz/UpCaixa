@@ -20,7 +20,7 @@ O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Pri
 
 ### Funcionalidades
 
-- **Login seguro** — por padrão entra **só com a senha do restaurante** (`LOGIN_SENHA` ou `SENHA_CAIXA`); o campo de e-mail só aparece quando `LOGIN_EMAIL` é configurado. Sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock.
+- **Login seguro** — login normal com **e-mail e senha**, conferido contra os perfis cadastrados na tabela `Usuario` (senha guardada com hash scrypt). A migração `20261223180000_add_usuario` já cria o perfil **admin@restaurante.com** (senha padrão `250875`). Sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock. As variáveis legadas `LOGIN_SENHA`/`SENHA_CAIXA` continuam aceitas como senha alternativa para o e-mail `LOGIN_EMAIL`.
 - **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido. À esquerda da tela fica o painel **Saídas do dia**, com total gasto, lista de lançamentos, exclusão, link **Ver saídas** e formulário rápido para lançar uma saída sem sair do caixa (no mobile vira um cartão recolhível). Quando há cardápio do dia salvo, as carnes e os acompanhamentos aparecem numa faixa no topo dos itens.
 - **Tabela de preços** — CRUD de categorias e itens com modal acessível (rota `/cardapio`, rótulo visível “Tabela de preços”).
 - **Cardápio do dia (carnes, acompanhamentos e PNG)** — na Tabela de preços, escolha a data e cadastre as **carnes do dia** e os **acompanhamentos** (um por linha); o cardápio fica salvo por dia (`CardapioDia`). A prévia em `<canvas>` gera um cartão simples, em formato de tabela: título **Cardápio do dia**, **carnes:**, **acompanhamentos:** e a observação **Obs: sujeito a alterações !!** abaixo da tabela. O botão **Baixar PNG** salva `cardapio-do-dia-AAAA-MM-DD.png` direto no navegador.
@@ -63,9 +63,11 @@ Crie as tabelas e rode em desenvolvimento:
 
 ```bash
 npx prisma generate       # gera o Prisma Client (também roda no postinstall)
-npx prisma migrate deploy # aplica as migrations (usa DIRECT_URL)
+npx prisma migrate deploy # aplica as migrations (usa DIRECT_URL) e cria o perfil admin@restaurante.com
 npm run dev               # http://localhost:3000
 ```
+
+Entre com **admin@restaurante.com** e a senha padrão **250875** (criada pela migração `20261223180000_add_usuario`).
 
 > `npm start` executa `prisma migrate deploy` antes de subir o servidor (`src/local.js`), útil para rodar localmente de forma parecida com produção.
 
@@ -75,7 +77,7 @@ npm run dev               # http://localhost:3000
 npm test
 ```
 
-Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`, `test/pdfRelatorio.test.js`, `test/auth.test.js`, `test/cardapioDia.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
+Os testes unitários (`test/datas.test.js`, `test/relatorio.test.js`, `test/saidas.test.js`, `test/pdfRelatorio.test.js`, `test/auth.test.js`, `test/senha.test.js`, `test/cardapioDia.test.js`) não precisam de banco. Há também um smoke test de integração opcional em `test/smoke.integration.js` (veja abaixo).
 
 ---
 
@@ -87,8 +89,14 @@ Copie `.env.example` para `.env` (nunca commite o `.env`).
 |---|---|---|
 | `DATABASE_URL` | Sim | Conexão de runtime pelo **pooler do Supabase** em transaction mode (porta 6543, `?pgbouncer=true&connection_limit=1`). |
 | `DIRECT_URL` | Sim | Conexão do **pooler em session mode** / direta (porta 5432), usada por `prisma migrate deploy`. |
-| `LOGIN_EMAIL` | Não | E-mail de acesso do restaurante. Se **não** for definido, o login pede apenas a senha. Quando definido, o campo de e-mail aparece e precisa bater com este valor. |
-| `LOGIN_SENHA` | Sim | Senha de acesso do restaurante (comparada em tempo constante; nunca commite). `SENHA_CAIXA` também é aceita (legado), então quem ainda usa a senha antiga continua entrando. |
+| `LOGIN_EMAIL` | Não | E-mail usado no fallback legado por variável de ambiente (padrão `admin@restaurante.com`). O login normal usa os perfis da tabela `Usuario`, independente desta variável. |
+| `LOGIN_SENHA` | Não | Senha do fallback legado (comparada em tempo constante; nunca commite). `SENHA_CAIXA` também é aceita. Só vale para o e-mail `LOGIN_EMAIL`. O acesso normal vem do perfil cadastrado em `Usuario`. |
+
+### Perfil de acesso (tabela `Usuario`)
+
+- O login pede **e-mail e senha** e confere com o hash (`scrypt`) guardado em `Usuario.senhaHash`.
+- A migração `20261223180000_add_usuario` cria o perfil padrão: **admin@restaurante.com**, senha inicial **250875**. Troque essa senha depois do primeiro acesso gerando um novo hash com `node -e "console.log(require('./src/lib/senha').gerarHashSenha('NOVA_SENHA'))"` e atualizando `senhaHash` no banco.
+- Se `LOGIN_SENHA`/`SENHA_CAIXA` estiverem definidas, elas continuam valendo como senha alternativa para o e-mail `LOGIN_EMAIL`.
 | `SESSION_SECRET` | Sim em produção | String aleatória longa (ex.: `openssl rand -hex 32`) para assinar o cookie de sessão. Em produção a aplicação falha cedo se estiver ausente. |
 | `RESTAURANTE_NOME` | Não | Nome exibido na interface. Padrão: `Self Service Regional`. |
 | `TIMEZONE` | Não | Fuso IANA usado nos limites do dia. Padrão: `America/Fortaleza`. |
@@ -111,6 +119,7 @@ Migrations existentes em `prisma/migrations/`:
 - `20260630174348_add_observacao` — coluna `observacao` em `VendaItem`.
 - `20261222180000_add_saidas_e_indices` — tabela `Saida` (índice em `data`) e índice em `Venda.criadoEm`.
 - `20261223120000_add_cardapio_dia` — tabela `CardapioDia` (carnes e acompanhamentos por data).
+- `20261223180000_add_usuario` — tabela `Usuario` (perfis de acesso) e perfil padrão `admin@restaurante.com`.
 
 Aplicar manualmente:
 
@@ -153,9 +162,8 @@ Cadastre em **Project Settings → Environment Variables** (produção, preview 
 
 - `DATABASE_URL` — pooler do Supabase na porta 6543 (`?pgbouncer=true&connection_limit=1`)
 - `DIRECT_URL` — pooler em session mode na porta 5432
-- `LOGIN_EMAIL` — e-mail de acesso (padrão `admin@restaurante.com`)
-- `LOGIN_SENHA` — senha de acesso (obrigatória)
 - `SESSION_SECRET` — segredo do cookie de sessão
+- `LOGIN_EMAIL` e `LOGIN_SENHA` — opcionais, fallback legado de senha por variável de ambiente
 - `RESTAURANTE_NOME` (opcional)
 - `TIMEZONE` (opcional)
 
@@ -239,13 +247,14 @@ O script testa: `/api/ping` público, API bloqueada sem sessão (401), login com
 
 ```
 prisma/
-  schema.prisma                         Categoria, Item, Venda, VendaItem, Saida, CardapioDia
-  migrations/                           migrations (inclui 20261222180000_add_saidas_e_indices e 20261223120000_add_cardapio_dia)
+  schema.prisma                         Usuario, Categoria, Item, Venda, VendaItem, Saida, CardapioDia
+  migrations/                           migrations (inclui 20261223120000_add_cardapio_dia e 20261223180000_add_usuario)
 src/
   app.js                                monta o Express e exporta o app (entrypoint Vercel)
   local.js                              sobe o servidor local (app.listen)
   db.js                                 PrismaClient singleton
   lib/config.js                         restaurante, timezone, session secret
+  lib/senha.js                          hash e verificação de senha (scrypt)
   lib/datas.js                          datas/fuso com Luxon
   lib/saidas.js                         validação/serialização/resumo de saídas
   lib/relatorio.js                      agregações puras do relatório + formato legado
@@ -265,7 +274,7 @@ public/
   theme.js                              tema claro/escuro (data-theme)
   style.css                             design system, temas, responsivo, impressão
 test/
-  datas.test.js, relatorio.test.js, saidas.test.js, pdfRelatorio.test.js, auth.test.js, cardapioDia.test.js
+  datas.test.js, relatorio.test.js, saidas.test.js, pdfRelatorio.test.js, auth.test.js, senha.test.js, cardapioDia.test.js
   smoke.integration.js                  smoke test autenticado (opcional, requer banco)
 vercel.json
 .env.example

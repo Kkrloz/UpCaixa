@@ -8,12 +8,16 @@ const {
 } = require('../middleware/auth');
 const {
   loginEmail,
-  loginEmailConfigurado,
   loginSenhas,
   normalizarEmail
 } = require('../lib/config');
+const { verificarSenha } = require('../lib/senha');
+const prisma = require('../db');
 
 const router = Router();
+
+// Hash fictício usado quando o e-mail não existe, para manter o tempo de resposta parecido.
+const HASH_FICTICIO = 'scrypt$' + '00'.repeat(16) + '$' + '00'.repeat(64);
 
 const JANELA_MS = 15 * 60 * 1000;
 const MAX_FALHAS = 10;
@@ -68,7 +72,6 @@ function limparFalhas(ip) {
 }
 
 function renderLogin(req, res, status, dados) {
-  const emailObrigatorio = loginEmailConfigurado();
   // Evita cache de página com token CSRF e cookie de sessão.
   res.set('Cache-Control', 'no-store');
   res.status(status).render('login', {
@@ -76,8 +79,7 @@ function renderLogin(req, res, status, dados) {
     info: dados.info || null,
     redirect: dados.redirect || '/',
     lembrar: Boolean(dados.lembrar),
-    email: dados.email || (emailObrigatorio ? '' : loginEmail()),
-    emailObrigatorio,
+    email: dados.email || '',
     restaurante: res.locals.restaurante
   });
 }
@@ -89,14 +91,12 @@ router.get('/login', (req, res) => {
   renderLogin(req, res, 200, { info, redirect: destino, lembrar: false, email: '' });
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   const body = req.body || {};
   const destino = redirectSeguro(body.redirect);
   const lembrar = body.lembrar === '1' || body.lembrar === 'on' || body.lembrar === true;
   const ip = ipDe(req);
-  const emailObrigatorio = loginEmailConfigurado();
-  // Sem LOGIN_EMAIL configurado, o login funciona só com a senha (e-mail padrão).
-  const emailInformado = normalizarEmail(body.email) || (emailObrigatorio ? '' : loginEmail());
+  const emailInformado = normalizarEmail(body.email);
 
   if (!validarCsrf(req)) {
     return renderLogin(req, res, 403, {
@@ -118,12 +118,22 @@ router.post('/login', (req, res) => {
     });
   }
 
-  const emailCorreto = loginEmail();
-  const senhasCorretas = loginSenhas();
-  if (!emailCorreto || senhasCorretas.length === 0) {
-    console.error('LOGIN_SENHA/SENHA_CAIXA não configurados.');
+  const senhasAmbiente = loginSenhas();
+
+  // Perfil cadastrado no banco (tabela Usuario).
+  let usuario = null;
+  let erroBanco = false;
+  if (emailInformado) {
+    try {
+      usuario = await prisma.usuario.findUnique({ where: { email: emailInformado } });
+    } catch (err) {
+      erroBanco = true;
+      console.error('Erro ao consultar usuário:', err);
+    }
+  }
+  if (erroBanco && senhasAmbiente.length === 0) {
     return renderLogin(req, res, 500, {
-      erro: 'Erro de configuração do servidor. Tente novamente mais tarde.',
+      erro: 'Erro ao consultar o cadastro. Tente novamente mais tarde.',
       redirect: destino,
       lembrar,
       email: emailInformado
@@ -131,13 +141,21 @@ router.post('/login', (req, res) => {
   }
 
   const senhaInformada = typeof body.senha === 'string' ? body.senha : '';
-  // As comparações são sempre executadas para não revelar qual campo falhou pelo tempo de resposta.
-  const emailOk = timingSafeEqualStr(emailInformado, emailCorreto);
-  let senhaOk = false;
-  for (const senhaCorreta of senhasCorretas) {
-    if (timingSafeEqualStr(senhaInformada, senhaCorreta)) senhaOk = true;
+  // Sempre confere a senha (contra hash fictício quando o e-mail não existe)
+  // para não revelar qual campo falhou pelo tempo de resposta.
+  const hashParaConferir = usuario ? usuario.senhaHash : HASH_FICTICIO;
+  const senhaConfere = verificarSenha(senhaInformada, hashParaConferir);
+  const cadastroOk = Boolean(usuario && emailInformado) && senhaConfere;
+
+  // Fallback legado: LOGIN_SENHA/SENHA_CAIXA valem só para o e-mail configurado.
+  let ambienteOk = false;
+  if (senhasAmbiente.length > 0 && emailInformado !== '' && timingSafeEqualStr(emailInformado, loginEmail())) {
+    for (const senhaCorreta of senhasAmbiente) {
+      if (timingSafeEqualStr(senhaInformada, senhaCorreta)) ambienteOk = true;
+    }
   }
-  if (!(emailOk && senhaOk)) {
+
+  if (!cadastroOk && !ambienteOk) {
     registrarFalha(ip);
     return renderLogin(req, res, 401, {
       erro: 'E-mail ou senha incorretos. Confira e tente novamente.',
@@ -149,6 +167,11 @@ router.post('/login', (req, res) => {
 
   limparFalhas(ip);
   req.session.autenticado = true;
+  req.session.usuario = {
+    id: usuario ? usuario.id : null,
+    nome: usuario ? usuario.nome : 'Administrador',
+    email: usuario ? usuario.email : emailInformado
+  };
   req.session.csrf = gerarTokenCsrf();
   req.sessionOptions.maxAge = lembrar ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000;
   // O cookie-session grava o cookie assinado ao final da resposta.

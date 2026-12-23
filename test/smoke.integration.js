@@ -112,6 +112,7 @@ async function main() {
   let loginHtml = await res.text();
   const csrfAnon = extrairCsrf(loginHtml);
   assert.match(csrfAnon, /^[a-f0-9]{64}$/);
+  assert.match(loginHtml, /name="email"/);
   assert.match(loginHtml, /value="\/"/); // redirect inseguro neutralizado
   ok('GET /login gera CSRF e neutraliza redirect externo');
 

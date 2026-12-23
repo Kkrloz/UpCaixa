@@ -8,6 +8,15 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+model Usuario {
+  id           Int      @id @default(autoincrement())
+  nome         String   @default("Administrador")
+  email        String   @unique
+  senhaHash    String
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
 model Categoria {
   id    Int    @id @default(autoincrement())
   nome  String @unique
