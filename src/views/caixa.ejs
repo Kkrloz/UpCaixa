@@ -67,6 +67,24 @@
     </aside>
 
     <div class="itens-panel">
+      <div class="avulso-panel" id="avulsoPanel">
+        <button type="button" class="avulso-btn" id="btnAbrirAvulso" aria-expanded="false" aria-controls="avulsoForm">
+          <span class="avulso-btn-titulo">Produto avulso</span>
+          <span class="avulso-btn-dica">Digite o nome e o valor na hora</span>
+        </button>
+        <form class="avulso-form" id="avulsoForm" hidden novalidate>
+          <label for="avulsoNome" class="sr-only">Nome do produto</label>
+          <input type="text" class="avulso-nome" id="avulsoNome" placeholder="Nome do produto" maxlength="60" autocomplete="off">
+          <label for="avulsoValor" class="sr-only">Valor do produto</label>
+          <div class="input-prefix avulso-valor">
+            <span aria-hidden="true">R$</span>
+            <input type="text" id="avulsoValor" inputmode="decimal" placeholder="0,00" maxlength="12" autocomplete="off">
+          </div>
+          <button type="submit" class="btn btn-primary">Adicionar</button>
+          <button type="button" class="btn btn-secondary" id="btnFecharAvulso">Cancelar</button>
+        </form>
+      </div>
+
       <% if (cardapioDia && (cardapioDia.carnes.length > 0 || cardapioDia.acompanhamentos.length > 0)) { %>
         <div class="cardapio-hoje-strip" aria-label="Cardápio de hoje">
           <div class="cardapio-hoje-top">
@@ -231,7 +249,7 @@
         itensGrid.addEventListener('click', function (e) {
           var btn = e.target.closest('.item-btn');
           if (!btn) return;
-          var id = Number(btn.dataset.id);
+          var key = String(btn.dataset.id);
           var nome = btn.dataset.nome;
           var preco = parseFloat(btn.dataset.preco);
           var catId = Number(btn.dataset.categoria);
@@ -239,14 +257,82 @@
           btn.classList.add('flash');
           setTimeout(function () { btn.classList.remove('flash'); }, 400);
 
-          if (cart.has(id)) {
-            cart.get(id).qtd++;
-            updateItemQty(id);
+          if (cart.has(key)) {
+            cart.get(key).qtd++;
+            updateItemQty(key);
           } else {
-            addItemToCart(id, nome, preco, catId);
+            addItemToCart(key, nome, preco, catId);
           }
         });
       }
+
+      // --- Produto avulso: nome e valor digitados na hora ---
+      var avulsoSeq = 0;
+      var btnAbrirAvulso = document.getElementById('btnAbrirAvulso');
+      var avulsoForm = document.getElementById('avulsoForm');
+      var avulsoNome = document.getElementById('avulsoNome');
+      var avulsoValor = document.getElementById('avulsoValor');
+      var btnFecharAvulso = document.getElementById('btnFecharAvulso');
+
+      function parseValorTexto(texto) {
+        var s = String(texto || '').trim().replace(/^R\$\s*/i, '').replace(/\s+/g, '');
+        if (!s) return NaN;
+        if (s.indexOf(',') !== -1) {
+          if (!/^-?\d{1,3}(\.\d{3})*(,\d{1,2})?$/.test(s) && !/^-?\d+(,\d{1,2})?$/.test(s)) return NaN;
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else if (!/^-?\d+(\.\d{1,2})?$/.test(s)) {
+          return NaN;
+        }
+        var n = Number(s);
+        if (!isFinite(n)) return NaN;
+        return Math.round((n + Number.EPSILON) * 100) / 100;
+      }
+
+      function fecharAvulso(devolverFoco) {
+        avulsoForm.hidden = true;
+        avulsoNome.value = '';
+        avulsoValor.value = '';
+        btnAbrirAvulso.hidden = false;
+        btnAbrirAvulso.setAttribute('aria-expanded', 'false');
+        if (devolverFoco) btnAbrirAvulso.focus();
+      }
+
+      btnAbrirAvulso.addEventListener('click', function () {
+        btnAbrirAvulso.hidden = true;
+        btnAbrirAvulso.setAttribute('aria-expanded', 'true');
+        avulsoForm.hidden = false;
+        avulsoNome.focus();
+      });
+
+      btnFecharAvulso.addEventListener('click', function () { fecharAvulso(true); });
+
+      avulsoForm.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          fecharAvulso(true);
+        }
+      });
+
+      avulsoForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var nome = avulsoNome.value.replace(/\s+/g, ' ').trim();
+        if (!nome) {
+          showToast('Informe o nome do produto.', 'error');
+          avulsoNome.focus();
+          return;
+        }
+        var valor = parseValorTexto(avulsoValor.value);
+        if (!isFinite(valor) || valor < 0.01 || valor > 999999.99) {
+          showToast('Digite um valor entre R$ 0,01 e R$ 999.999,99.', 'error');
+          avulsoValor.focus();
+          return;
+        }
+        avulsoSeq++;
+        addItemToCart('avulso-' + avulsoSeq, nome, valor, null, true);
+        fecharAvulso(true);
+        showToast(nome + ' (' + moeda(valor) + ') adicionado ao carrinho.', 'success');
+      });
 
       // --- Payment buttons ---
       document.querySelector('.pagamento-botoes').addEventListener('click', function (e) {
@@ -268,18 +354,19 @@
         if (!btn) return;
         var el = btn.closest('.carrinho-item');
         if (!el) return;
-        var id = Number(el.dataset.itemId);
+        var key = el.dataset.key;
+        if (!cart.has(key)) return;
 
         if (btn.classList.contains('qtd-plus')) {
-          cart.get(id).qtd++;
-          updateItemQty(id);
+          cart.get(key).qtd++;
+          updateItemQty(key);
         } else if (btn.classList.contains('qtd-minus')) {
-          var entry = cart.get(id);
+          var entry = cart.get(key);
           entry.qtd--;
-          if (entry.qtd <= 0) removeItem(id);
-          else updateItemQty(id);
+          if (entry.qtd <= 0) removeItem(key);
+          else updateItemQty(key);
         } else if (btn.classList.contains('qtd-remove')) {
-          removeItem(id);
+          removeItem(key);
         }
       });
 
@@ -288,17 +375,17 @@
         if (e.target.classList.contains('obs-input')) {
           var el = e.target.closest('.carrinho-item');
           if (!el) return;
-          var id = Number(el.dataset.itemId);
-          var entry = cart.get(id);
+          var entry = cart.get(el.dataset.key);
           if (entry) entry.obs = e.target.value;
         }
       }, true);
 
-      function addItemToCart(id, nome, preco, catId) {
+      function addItemToCart(key, nome, preco, catId, avulso) {
         var el = document.createElement('div');
         el.className = 'carrinho-item';
-        el.dataset.itemId = id;
-        el.dataset.categoria = catId;
+        el.dataset.key = key;
+        el.dataset.itemId = key;
+        el.dataset.categoria = catId === null || catId === undefined ? '' : catId;
         el.innerHTML =
           '<div class="carrinho-item-info">' +
             '<span class="ci-nome">' + esc(nome) + '</span>' +
@@ -316,13 +403,21 @@
 
         if (emptyMsg) emptyMsg.style.display = 'none';
         cartContainer.appendChild(el);
-        cart.set(id, { nome: nome, preco: preco, qtd: 1, catId: catId, el: el, obs: '' });
+        cart.set(key, {
+          nome: nome,
+          preco: preco,
+          qtd: 1,
+          catId: catId,
+          el: el,
+          obs: '',
+          avulso: Boolean(avulso)
+        });
         updateTotal();
         updateBadges();
       }
 
-      function updateItemQty(id) {
-        var entry = cart.get(id);
+      function updateItemQty(key) {
+        var entry = cart.get(key);
         entry.el.querySelector('.qtd-valor').textContent = entry.qtd;
         entry.el.querySelector('.ci-subtotal').textContent = moeda(entry.preco * entry.qtd);
         updateTotal();
@@ -343,10 +438,10 @@
         updateBadges();
       }
 
-      function removeItem(id) {
-        var entry = cart.get(id);
+      function removeItem(key) {
+        var entry = cart.get(key);
         entry.el.remove();
-        cart.delete(id);
+        cart.delete(key);
         if (cart.size === 0) {
           limparCarrinho();
           return;
@@ -454,8 +549,12 @@
         btn.textContent = 'Finalizando...';
 
         var itens = [];
-        cart.forEach(function (entry, id) {
-          itens.push({ itemId: id, qtd: entry.qtd, observacao: entry.obs || '' });
+        cart.forEach(function (entry, key) {
+          if (entry.avulso) {
+            itens.push({ itemId: 0, nome: entry.nome, preco: entry.preco, qtd: entry.qtd, observacao: entry.obs || '' });
+          } else {
+            itens.push({ itemId: Number(key), qtd: entry.qtd, observacao: entry.obs || '' });
+          }
         });
 
         try {

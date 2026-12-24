@@ -2,6 +2,7 @@ const { Router } = require('express');
 const prisma = require('../db');
 const { validarData, intervaloDoDia, rangeDatas, tzDoServidor, hojeStr } = require('../lib/datas');
 const { FORMAS_VENDA, arredondar, montarRelatorio, montarRelatorioLegado } = require('../lib/relatorio');
+const { ehLinhaAvulsa, normalizarLinhaAvulsa } = require('../lib/vendas');
 
 const router = Router();
 
@@ -31,10 +32,20 @@ router.post('/', async (req, res, next) => {
 
     // Consolida itens repetidos somando quantidades e valida cada linha.
     const consolidados = new Map();
+    const avulsos = [];
     for (const linha of itensData) {
       if (!linha || typeof linha !== 'object') {
         return res.status(400).json({ erro: 'Item da venda inválido.' });
       }
+
+      // Produtos avulsos (nome e valor digitados no caixa) não têm item na tabela de preços.
+      if (ehLinhaAvulsa(linha)) {
+        const avulso = normalizarLinhaAvulsa(linha);
+        if (!avulso.ok) return res.status(400).json({ erro: avulso.erro });
+        avulsos.push(avulso.linha);
+        continue;
+      }
+
       const itemId = parseId(linha.itemId);
       if (!itemId) {
         return res.status(400).json({ erro: 'Item da venda inválido.' });
@@ -89,6 +100,10 @@ router.post('/', async (req, res, next) => {
         qtd,
         observacao: observacoes.length > 0 ? observacoes.join('; ') : null
       });
+    }
+    for (const avulso of avulsos) {
+      total += Number(avulso.itemPreco) * avulso.qtd;
+      linhas.push(avulso);
     }
     total = arredondar(total);
 

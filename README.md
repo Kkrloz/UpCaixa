@@ -22,6 +22,7 @@ O **UpCaixa** é uma aplicação web monolítica em Node.js (Express + EJS + Pri
 
 - **Login seguro** — login normal com **e-mail e senha**, conferido contra os perfis cadastrados na tabela `Usuario` (senha guardada com hash scrypt). A migração `20261223180000_add_usuario` já cria o perfil **admin@restaurante.com** (senha padrão `250875`). Sessão em cookie assinado (`cookie-session`), CSRF no login/logout e em toda a API mutável, rate limit por IP, "Lembrar de mim por 30 dias", mostrar/ocultar senha e aviso de Caps Lock. As variáveis legadas `LOGIN_SENHA`/`SENHA_CAIXA` continuam aceitas como senha alternativa para o e-mail `LOGIN_EMAIL`.
 - **Caixa** — carrinho rápido, busca, atalhos de teclado, observações por item, formas de pagamento (Dinheiro, Crédito, Débito, PIX), cancelamento da última venda e carrinho mobile corrigido. À esquerda da tela fica o painel **Saídas do dia**, com total gasto, lista de lançamentos, exclusão, link **Ver saídas** e formulário rápido para lançar uma saída sem sair do caixa (no mobile vira um cartão recolhível). Quando há cardápio do dia salvo, as carnes e os acompanhamentos aparecem numa faixa no topo dos itens.
+- **Produto avulso (preço variável)** — no Caixa, o botão **Produto avulso** abre os campos de **nome** e **valor**, digitados na hora. O item entra no carrinho como qualquer outro e é salvo na venda com o nome e o preço informados (`itemId: 0`), aparecendo nos relatórios e no PDF com esse nome.
 - **Tabela de preços** — CRUD de categorias e itens com modal acessível (rota `/cardapio`, rótulo visível “Tabela de preços”).
 - **Cardápio do dia (carnes, acompanhamentos e PNG)** — na Tabela de preços, escolha a data e cadastre as **carnes do dia** e os **acompanhamentos** (um por linha); o cardápio fica salvo por dia (`CardapioDia`). A prévia em `<canvas>` gera um cartão simples, em formato de tabela: título **Cardápio do dia**, **carnes:**, **acompanhamentos:** e a observação **Obs: sujeito a alterações !!** abaixo da tabela. O botão **Baixar PNG** salva `cardapio-do-dia-AAAA-MM-DD.png` direto no navegador.
 - **Saídas do dia** — registro de compras/despesas (descrição, valor, data, categoria, forma de pagamento, observação), edição, exclusão, filtro Hoje/Ontem/data e cards de resumo.
@@ -257,6 +258,7 @@ src/
   lib/senha.js                          hash e verificação de senha (scrypt)
   lib/datas.js                          datas/fuso com Luxon
   lib/saidas.js                         validação/serialização/resumo de saídas
+  lib/vendas.js                         validação da linha de produto avulso (nome e valor livres)
   lib/relatorio.js                      agregações puras do relatório + formato legado
   lib/cardapioDia.js                    validação/normalização do cardápio do dia
   lib/pdfRelatorio.js                   geração do PDF do relatório com pdfkit
@@ -293,7 +295,7 @@ Todas as rotas `/api/*` exigem sessão (401 sem login) e CSRF em métodos não-G
 | POST/PUT/DELETE | `/api/categorias[/:id]` | CRUD de categorias (excluir remove os itens da categoria). |
 | GET | `/api/itens` | Lista itens com categoria. |
 | POST/PUT/DELETE | `/api/itens[/:id]` | CRUD de itens. |
-| POST | `/api/vendas` | Cria venda (consolida itens repetidos, total calculado no servidor). |
+| POST | `/api/vendas` | Cria venda (consolida itens repetidos, total calculado no servidor). Aceita `{ itemId: 0, nome, preco, qtd }` para o produto avulso de nome e valor livres. |
 | GET | `/api/vendas/ultima` | Última venda. |
 | DELETE | `/api/vendas/:id` | Cancela venda em transação. |
 | GET | `/api/vendas/relatorio` | Relatório legado (sem datas = todas as vendas). |
