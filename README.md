@@ -109,6 +109,7 @@ Copie `.env.example` para `.env` (nunca commite o `.env`).
 - Runtime (`DATABASE_URL`): porta `6543` (`?pgbouncer=true`). Em serverless, adicione `&connection_limit=1`.
 - Migrations (`DIRECT_URL`): porta `5432` (session mode), pois o transaction pooler não suporta todos os comandos de DDL.
 - O `prisma/schema.prisma` já lê `DATABASE_URL` e `DIRECT_URL`.
+- **Segurança (RLS):** o app não usa a API pública do Supabase; fala com o PostgreSQL via Prisma usando o role `postgres` (dono das tabelas e com `BYPASSRLS`). As tabelas de `public` ficam com RLS habilitado e sem policies, e os roles `anon`/`authenticated` não têm privilégios sobre elas. Novas migrations que criarem tabelas em `public` devem manter esse padrão (o default privilege para futuras tabelas criadas pelo role da migration já revoga o acesso de `anon`/`authenticated`).
 
 ---
 
@@ -121,6 +122,7 @@ Migrations existentes em `prisma/migrations/`:
 - `20261222180000_add_saidas_e_indices` — tabela `Saida` (índice em `data`) e índice em `Venda.criadoEm`.
 - `20261223120000_add_cardapio_dia` — tabela `CardapioDia` (carnes e acompanhamentos por data).
 - `20261223180000_add_usuario` — tabela `Usuario` (perfis de acesso) e perfil padrão `admin@restaurante.com`.
+- `20261229120000_enable_rls_public` — habilita RLS nas tabelas de `public` e revoga o acesso de `anon`/`authenticated`, impedindo leitura/escrita pública via API do Supabase sem afetar o Prisma.
 
 Aplicar manualmente:
 
